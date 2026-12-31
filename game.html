@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تشغيل اللعبة | بوابة الألعاب</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="index.html" class="logo">🎮 بوابة الألعاب</a>
+      <a href="index.html" class="btn">← العودة لكل الألعاب</a>
+    </div>
+  </header>
+
+  <main class="container" id="gameContainer">
+    <p class="empty-state">جاري تجهيز اللعبة...</p>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const gameId = params.get('id');
+    const container = document.getElementById('gameContainer');
+
+    function getFavorites() {
+      try {
+        return JSON.parse(localStorage.getItem('fav_games') || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function toggleFavorite(id, btn) {
+      let favs = getFavorites();
+      if (favs.includes(id)) {
+        favs = favs.filter(x => x !== id);
+        btn.textContent = '☆ أضف للمفضلة';
+      } else {
+        favs.push(id);
+        btn.textContent = '★ في المفضلة';
+      }
+      localStorage.setItem('fav_games', JSON.stringify(favs));
+    }
+
+    function isSafeHttpsUrl(url) {
+      try {
+        const parsed = new URL(url, location.href);
+        return parsed.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    }
+
+    async function initGame() {
+      try {
+        const res = await fetch('games.json');
+        const games = await res.json();
+        const game = games.find(g => g.id === gameId);
+
+        if (!game || !isSafeHttpsUrl(game.iframeUrl)) {
+          container.innerHTML = '<div class="empty-state">اللعبة غير موجودة أو رابط التضمين غير صالح.</div>';
+          return;
+        }
+
+        document.title = `${game.title} | بوابة الألعاب`;
+        const isFav = getFavorites().includes(game.id);
+
+        container.innerHTML = `
+          <div class="player-wrapper" id="playerBox" style="aspect-ratio: ${game.aspectRatio || '16/9'};">
+            <iframe
+              id="gameFrame"
+              src="${game.embedBlocked ? 'about:blank' : game.iframeUrl}"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allow="fullscreen; autoplay; gamepad"
+              sandbox="allow-scripts allow-same-origin allow-forms"
+              allowfullscreen>
+            </iframe>
+            <div id="fallbackBox" class="empty-state" style="display:none; position:absolute; inset:0; background:#020617; height:100%; align-items:center; justify-content:center; flex-direction:column; gap:0.75rem;">
+              <p>تعذر تشغيل هذه اللعبة داخل الصفحة (قد تمنع التضمين أو تحتاج رابط Embed رسمي).</p>
+              <a href="index.html" class="btn btn-primary">العودة إلى الألعاب</a>
+            </div>
+          </div>
+
+          <div class="player-actions">
+            <button class="btn btn-primary" id="fullscreenBtn">⛶ ملء الشاشة</button>
+            <button class="btn" id="favBtn">${isFav ? '★ في المفضلة' : '☆ أضف للمفضلة'}</button>
+          </div>
+
+          <section class="game-details">
+            <h1 id="gameTitle"></h1>
+            <p id="gameCat"></p>
+            <p id="gameDesc"></p>
+            <p id="gameControls"></p>
+          </section>
+        `;
+
+        document.getElementById('gameTitle').textContent = game.title;
+        document.getElementById('gameCat').innerHTML = '<strong>التصنيف:</strong> ' + game.category;
+        document.getElementById('gameDesc').textContent = game.description;
+        document.getElementById('gameControls').innerHTML = '<strong>طريقة اللعب:</strong> ' + game.controls;
+
+        const frame = document.getElementById('gameFrame');
+        const fallback = document.getElementById('fallbackBox');
+        let loaded = false;
+
+        if (game.embedBlocked) {
+          fallback.style.display = 'flex';
+        } else {
+          frame.addEventListener('load', () => {
+            loaded = true;
+          });
+
+          setTimeout(() => {
+            if (!loaded) {
+              fallback.style.display = 'flex';
+            }
+          }, 7000);
+        }
+
+        document.getElementById('favBtn').addEventListener('click', (e) => {
+          toggleFavorite(game.id, e.target);
+        });
+
+        document.getElementById('fullscreenBtn').addEventListener('click', () => {
+          const box = document.getElementById('playerBox');
+          if (box.requestFullscreen) box.requestFullscreen();
+          else if (box.webkitRequestFullscreen) box.webkitRequestFullscreen();
+        });
+      } catch {
+        container.innerHTML = '<div class="empty-state">تعذر تحميل بيانات اللعبة.</div>';
+      }
+    }
+
+    initGame();
+  </script>
+</body>
+</html>
