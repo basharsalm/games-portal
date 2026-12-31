@@ -1,0 +1,2121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Dewpipe</title>
+<link rel="icon" href="data:,">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden; background: #142014;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #f6efd9;
+    touch-action: none; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .screen {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3vmin; padding: 3vmin; text-align: center; text-shadow: 0 2px 4px rgba(0,0,0,.7);
+    background: radial-gradient(ellipse at center, rgba(14,28,14,.72), rgba(5,10,5,.9));
+  }
+  .screen[hidden] { display: none; }
+  h1 { font: 800 12vmin/1.05 Georgia, "Times New Roman", serif; color: #d9ef8b; text-shadow: 0 .6vmin 0 #3c5a1e, 0 1.2vmin 2vmin rgba(0,0,0,.6); }
+  p { font-size: max(11px, 3.6vmin); max-width: 90vmin; line-height: 1.3; }
+  .how { display: flex; gap: 3vmin; justify-content: center; }
+  .how figure { width: 25vmin; }
+  .how svg { width: 100%; height: auto; border-radius: 3vmin; border: .6vmin solid #6b4626;
+    background: radial-gradient(circle at 35% 30%, #5a3d24, #2b1b0e); box-shadow: 0 1vmin 2vmin rgba(0,0,0,.55); }
+  .how figcaption { font-size: max(10px, 3.2vmin); margin-top: 1vmin; line-height: 1.2; }
+  button {
+    font: 800 max(14px, 5vmin) system-ui, sans-serif; color: #1c2a0c; cursor: pointer; padding: 2vmin 8vmin;
+    background: linear-gradient(#d6f07a, #86b83c); border: .5vmin solid #4c6b20; border-radius: 99px;
+    box-shadow: 0 .9vmin 0 #35501a, 0 1.8vmin 2.5vmin rgba(0,0,0,.5), inset 0 .5vmin 0 rgba(255,255,255,.45);
+  }
+  button:active { transform: translateY(.6vmin); box-shadow: 0 .3vmin 0 #35501a; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .big { font-size: 10vmin; font-weight: 800; color: #ffd86b; }
+  #results { gap: 8px; padding: 8px; }
+  #banner { flex: none; }
+  .fit { position: relative; flex: none; }
+  .card {
+    position: absolute; left: 0; top: 0; transform-origin: 0 0; display: flex; flex-direction: column; gap: 10px;
+    width: 340px; padding: 14px; border-radius: 18px; border: 4px solid #6b4626;
+    background: linear-gradient(#4a321d, #24170c); box-shadow: inset 0 2px 0 rgba(255,220,160,.3), 0 8px 24px rgba(0,0,0,.6);
+  }
+  .card.wide { flex-direction: row; align-items: center; width: 596px; }
+  .card.wide > div { width: 310px; flex: none; }
+  .card.wide > ol { width: 240px; flex: none; }
+  .card h2 { font: 800 22px/1.1 Georgia, "Times New Roman", serif; color: #d9ef8b; margin-bottom: 8px; }
+  .stats { display: flex; gap: 8px; margin-bottom: 10px; }
+  .stat { flex: 1; padding: 7px 4px; border-radius: 12px; background: rgba(0,0,0,.35); }
+  .stat b { font-size: 26px; vertical-align: middle; }
+  .stat small { display: block; font-size: 11px; opacity: .8; min-height: 14px; }
+  .stat.pop b { display: inline-block; color: #ffd86b; animation: pop .6s ease-out 2; }
+  @keyframes pop { 40% { transform: scale(1.45); } }
+  .icon { display: inline-block; width: 18px; height: 18px; margin-right: 5px; vertical-align: middle; }
+  .icon.coin { border-radius: 50%; border: 2px solid #a8700f; background: radial-gradient(circle at 35% 30%, #fff1a8, #e6a81c 70%); }
+  .icon.star { background: #d6f07a; clip-path: polygon(50% 0, 63% 33%, 98% 35%, 71% 58%, 80% 93%, 50% 73%, 20% 93%, 29% 58%, 2% 35%, 37% 33%); }
+  /* The offer and the way past it are identical in size, font and colour. */
+  .choices { display: flex; gap: 10px; justify-content: center; }
+  .choices button {
+    flex: 1; min-width: 0; height: 46px; padding: 0 4px; font-size: 15px; border-width: 3px; white-space: nowrap;
+    box-shadow: 0 4px 0 #35501a, inset 0 2px 0 rgba(255,255,255,.45); text-shadow: none;
+  }
+  .choices button:active { transform: translateY(3px); box-shadow: 0 1px 0 #35501a; }
+  .choices button:disabled { cursor: default; filter: grayscale(1) brightness(.65); transform: none; }
+  .choices svg { width: 20px; height: 16px; vertical-align: -2px; margin-right: 6px; }
+  .countdown { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-weight: 800; font-size: 14px; }
+  .countdown div { flex: 1; height: 7px; border-radius: 4px; background: rgba(0,0,0,.5); overflow: hidden; }
+  .countdown i { display: block; height: 100%; background: #d6f07a; transform-origin: 0 50%; }
+  .countdown span { width: 2.4em; text-align: right; }
+  .ranks { list-style: none; text-align: left; font-size: 14px; }
+  .ranks li { display: flex; gap: 8px; align-items: center; padding: 3px 8px; border-radius: 8px; }
+  .ranks li:nth-child(odd) { background: rgba(0,0,0,.25); }
+  .ranks li.head { display: block; text-align: center; background: none; font-size: 12px; opacity: .8; }
+  .ranks li.you { background: #d6f07a; color: #1c2a0c; font-weight: 800; text-shadow: none; }
+  .ranks span { width: 2.2em; }
+  .ranks em { flex: 1; font-style: normal; white-space: nowrap; }
+  #overBoard { width: min(300px, 90vw); }
+  #over { gap: 2vmin; }
+  @media (max-height: 420px) { #over h1 { font-size: 8vmin; } #over .big { font-size: 7vmin; } #over .ranks li { padding: 1px 8px; font-size: 12px; } }
+  @media (max-height: 300px) {
+    .screen { gap: 2vmin; padding: 2vmin; }
+    #start p { display: none; }
+    .how figure { width: 30vmin; }
+    .how svg { width: 75%; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Forest pipe puzzle. Tap a tile to rotate it and join the leaf to the plant before your taps run out."></canvas>
+
+<div class="screen" id="start">
+  <h1>Dewpipe</h1>
+  <div class="how">
+    <figure>
+      <svg viewBox="0 0 60 60" aria-hidden="true">
+        <path d="M30 8V30H52" fill="none" stroke="#d5a56a" stroke-width="15"/>
+        <path d="M30 8V30H52" fill="none" stroke="#33200f" stroke-width="7"/>
+        <path d="M11 30a17 17 0 0 1 11-15m-7-1 8 1-3 7" fill="none" stroke="#ffd86b" stroke-width="3.5"/>
+        <g transform="rotate(-25 34 45)" fill="#fff3da"><rect x="30" y="33" width="7" height="18" rx="3.5"/><rect x="29" y="43" width="18" height="13" rx="5"/></g>
+      </svg>
+      <figcaption>Tap to turn the logs</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 60 60" aria-hidden="true">
+        <path d="M6 12q22-14 48 0-12 17-24 16Q16 27 6 12Z" fill="#7fb53f"/>
+        <path d="M30 17s-6 8-6 12a6 6 0 0 0 12 0c0-4-6-12-6-12Z" fill="#62ccff"/>
+        <path d="M11 55q19-13 38 0Z" fill="#8a5a32"/>
+        <path d="M30 50V39" stroke="#8fd05a" stroke-width="3"/>
+        <path d="M30 45q-12 0-13-9 11-1 13 9m0-2q11 0 13-9-11-1-13 9" fill="#8fd05a"/>
+      </svg>
+      <figcaption>Join the leaf to the plant</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 60 60" aria-hidden="true">
+        <rect x="8" y="10" width="44" height="28" rx="6" fill="#9a6a3c" stroke="#d5a56a" stroke-width="2"/>
+        <text x="30" y="32" font-size="22" font-weight="800" text-anchor="middle" fill="#ff8a6a" font-family="system-ui,sans-serif">0</text>
+        <path d="M13 43s-5 6-5 9a5 5 0 0 0 10 0c0-3-5-9-5-9Zm17 0s-5 6-5 9a5 5 0 0 0 10 0c0-3-5-9-5-9Z" fill="#62ccff"/>
+        <path d="M43 45l9 10m0-10-9 10" stroke="#ff8a6a" stroke-width="3.5"/>
+      </svg>
+      <figcaption>Out of taps spills a drop. Lose 3 and it's over</figcaption>
+    </figure>
+  </div>
+  <button id="playBtn">&#9654; Play</button>
+  <p>Keyboard: arrows to move, Space to turn, M for sound</p>
+</div>
+
+<div class="screen" id="over" hidden>
+  <h1>Out of water</h1>
+  <div class="big" id="finalScore">0</div>
+  <p id="finalInfo"></p>
+  <ol class="ranks" id="overBoard"></ol>
+  <button id="againBtn">&#8635; Play again</button>
+</div>
+
+<div class="screen" id="results" hidden>
+  <div id="banner" hidden></div>
+  <div class="fit" id="fit">
+    <div class="card" id="card">
+      <div>
+        <h2 id="resTitle"></h2>
+        <div class="stats">
+          <div class="stat"><span class="icon star"></span><b id="resScore"></b><small>points</small></div>
+          <div class="stat" id="coinStat"><span class="icon coin"></span><b id="resCoins"></b><small id="resCoinsInfo"></small></div>
+        </div>
+        <div class="choices">
+          <button id="doubleBtn"></button>
+          <button id="skipBtn">Skip &#9654;&#9654;</button>
+        </div>
+        <div class="countdown"><div><i id="resBar"></i></div><span id="resSecs"></span></div>
+      </div>
+      <ol class="ranks" id="resBoard"></ol>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ---------- Constants ----------
+const N = 0, E = 1, S = 2, W = 3;
+const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+const STRAIGHT = (1 << N) | (1 << S);
+const ELBOW = (1 << N) | (1 << E);
+const TAU = Math.PI * 2;
+const GRIDS = [[3, 3], [3, 4], [4, 4], [4, 5], [5, 5], [5, 6], [6, 6], [6, 7]]; // [cols, rows] per tier
+const MAX_LIVES = 3;
+const LEVELS_PER_TIER = 3;
+const FLOW_TIME = 0.14; // seconds for water to cross one tile
+const BEST_KEY = 'dewpipe.best';
+const MUTE_KEY = 'dewpipe.mute';
+const COINS_KEY = 'dewpipe.coins';
+const SCORES_KEY = 'dewpipe.board';
+const RESULTS_SECONDS = 10;
+const LEVEL_COINS = 10; // for completing a level, plus 1 per log the drop runs through
+
+const $ = id => document.getElementById(id);
+const canvas = $('game');
+const ctx = canvas.getContext('2d', { alpha: false });
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+// ---------- Storage (may be blocked inside some iframes) ----------
+function load(key) { try { return localStorage.getItem(key); } catch { return null; } }
+function save(key, value) { try { localStorage.setItem(key, value); } catch { /* play without saving */ } }
+
+// ---------- CrazyGames SDK v3, fully guarded ----------
+// The SDK script is requested only when the game is hosted on crazygames.com,
+// so anywhere else the game makes no external requests at all and shows no ads.
+const CG = {
+  sdk: null,
+  platformMute: false,
+  noAds: false,       // the SDK reported that ads are off for this session
+  adblock: false,
+  bannerShown: false,
+  bannerClearedAt: -1e9,
+
+  async init() {
+    const host = location.hostname;
+    const hosted = host === 'crazygames.com' || host.endsWith('.crazygames.com');
+    if (!window.CrazyGames && hosted) {
+      await new Promise(resolve => {
+        const script = document.createElement('script');
+        script.src = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
+        script.onload = script.onerror = resolve;
+        document.head.appendChild(script);
+        setTimeout(resolve, 6000); // never block the game on the SDK
+      });
+    }
+    if (typeof window.CrazyGames === 'undefined') return;
+    try {
+      const sdk = window.CrazyGames.SDK;
+      await sdk.init();
+      if (sdk.environment === 'disabled') return;
+      this.sdk = sdk;
+      this.call(s => s.game.loadingStart());
+      this.call(s => {
+        this.platformMute = !!s.game.settings.muteAudio;
+        s.game.addSettingsChangeListener(settings => {
+          this.platformMute = !!settings.muteAudio;
+          Sound.refresh();
+        });
+      });
+      this.call(s => s.game.loadingStop());
+      this.call(s => s.ad.hasAdblock().then(found => { this.adblock = !!found; }, () => {}));
+      Sound.refresh();
+      if (game.state === 'play' || game.state === 'flow') this.call(s => s.game.gameplayStart());
+    } catch { this.sdk = null; }
+  },
+
+  call(fn) { if (this.sdk) { try { fn(this.sdk); } catch { /* ignore SDK errors */ } } },
+
+  canReward() { return !!this.sdk && !this.noAds && !this.adblock; },
+
+  // One video ad. The game is frozen and silent from adStarted until it ends.
+  // onDone(true) means the video was watched to the end; `stalled` means the SDK never answered.
+  video(type, onDone, stalled) {
+    if (!this.sdk) return onDone(false);
+    let started = false, answered = false;
+    const end = watched => {
+      if (answered) return;
+      answered = true;
+      if (started) {
+        game.adBusy = false;
+        if (!document.hidden) game.paused = false;
+        lastTime = null;
+      }
+      Sound.adPlaying = false;
+      Sound.refresh();
+      onDone(watched);
+    };
+    try {
+      this.sdk.ad.requestAd(type, {
+        adStarted: () => { started = true; game.adBusy = true; Sound.adPlaying = true; Sound.refresh(); },
+        adFinished: () => end(true),
+        adError: error => {
+          if (error && error.code === 'adsDisabled') this.noAds = true;
+          end(false);
+        }
+      });
+      // Unblocks the screen if no callback ever arrives. A late reward is still honoured.
+      setTimeout(() => { if (!started && !answered) stalled(); }, 8000);
+    } catch { end(false); }
+  },
+
+  // Runs `done` exactly once, after the ad finishes, fails, or when there is no SDK.
+  midgameAd(done) {
+    let called = false;
+    const once = () => { if (!called) { called = true; done(); } };
+    this.video('midgame', once, once);
+  },
+
+  // Returns whether a banner was requested. CrazyGames needs 20 s between displays.
+  async showBanner(box, width, height) {
+    if (!this.sdk || this.adblock || performance.now() - this.bannerClearedAt < 20500) return false;
+    box.style.width = `${width}px`;
+    box.style.height = `${height}px`;
+    box.hidden = false;
+    this.bannerShown = true;
+    try {
+      await this.sdk.banner.requestBanner({ id: box.id, width, height });
+      return true;
+    } catch {
+      this.clearBanner(box);
+      return false;
+    }
+  },
+
+  clearBanner(box) {
+    if (!box.hidden) box.hidden = true;
+    if (!this.bannerShown) return;
+    this.bannerShown = false;
+    this.bannerClearedAt = performance.now();
+    this.call(s => s.banner.clearBanner(box.id));
+  }
+};
+
+// ---------- Procedural audio ----------
+const Sound = {
+  ac: null, master: null, noise: null,
+  muted: load(MUTE_KEY) === '1',
+  adPlaying: false,
+
+  unlock() {
+    if (!this.ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ac = new AC();
+      this.master = this.ac.createGain();
+      this.master.connect(this.ac.destination);
+      this.noise = this.ac.createBuffer(1, this.ac.sampleRate * 0.3, this.ac.sampleRate);
+      const data = this.noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+      this.refresh();
+    }
+    if (this.ac.state === 'suspended' && !document.hidden) this.ac.resume().catch(() => {});
+  },
+
+  refresh() {
+    if (this.master) this.master.gain.value = this.muted || this.adPlaying || CG.platformMute ? 0 : 0.5;
+  },
+
+  suspend() { if (this.ac && this.ac.state === 'running') this.ac.suspend().catch(() => {}); },
+
+  tone(freq, endFreq, dur, type = 'sine', vol = 0.3, delay = 0) {
+    if (!this.ac) return;
+    const t = this.ac.currentTime + delay;
+    const osc = this.ac.createOscillator(), gain = this.ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain).connect(this.master);
+    osc.start(t);
+    osc.stop(t + dur);
+  },
+
+  turn() { this.tone(420, 260, 0.07, 'triangle', 0.25); },
+  low() { this.tone(330, 300, 0.1, 'square', 0.07, 0.07); },
+  drip() { this.tone(500, 1100, 0.12); },
+  win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, f, 0.25, 'triangle', 0.22, i * 0.09)); },
+  splash() {
+    if (!this.ac) return;
+    const src = this.ac.createBufferSource(), filter = this.ac.createBiquadFilter();
+    src.buffer = this.noise;
+    filter.type = 'lowpass';
+    filter.frequency.value = 1400;
+    src.connect(filter).connect(this.master);
+    src.start();
+    this.tone(300, 80, 0.3);
+  }
+};
+
+// ---------- Level generation ----------
+const rotateMask = (mask, turns) => ((mask << turns) | (mask >> (4 - turns))) & 15;
+const tierOf = level => Math.floor((level - 1) / LEVELS_PER_TIER);
+// Taps the solution needs: 1, 2, 3, then two more per tier, up to 16.
+const tapsWanted = level => level <= 3 ? level : Math.min(16, 3 + 2 * tierOf(level));
+// Spare taps on top of the solution. Four is enough to undo one wrong tap on a bend.
+const spareTaps = level => Math.max(4, 8 - tierOf(level));
+const randInt = n => Math.floor(Math.random() * n);
+
+function turnsNeeded(tile) {
+  for (let k = 0; k < 4; k++) if (rotateMask(tile.base, (tile.rot + k) % 4) === tile.need) return k;
+  return 0;
+}
+
+// The path only moves sideways and down, so it never crosses itself: every level is solvable,
+// and the tap budget is always at least what that solution costs.
+function generateLevel(level, landscape) {
+  const tier = tierOf(level);
+  let [cols, rows] = GRIDS[Math.min(tier, GRIDS.length - 1)];
+  if (landscape && rows > cols) [cols, rows] = [rows, cols]; // bigger tiles in wide frames
+  const tiles = [];
+  for (let i = 0; i < cols * rows; i++) {
+    const base = Math.random() < 0.5 ? STRAIGHT : ELBOW;
+    tiles.push({ base, rot: randInt(4), need: 0, angle: 0, variant: randInt(12) });
+  }
+
+  const source = randInt(cols);
+  const path = [];
+  let c = source, from = N, exit = source;
+  for (let r = 0; r < rows; r++) {
+    let target = randInt(cols);
+    if (level > 2 && target === c && Math.random() < 0.7) target = (c + 1 + randInt(cols - 1)) % cols;
+    if (level === 1) target = r === 1 ? (c === 0 ? 1 : c - 1) : c; // one gentle bend
+    while (c !== target) {
+      const out = target > c ? E : W;
+      path.push({ c, r, from, out });
+      c += DX[out];
+      from = (out + 2) % 4;
+    }
+    path.push({ c, r, from, out: S });
+    exit = c;
+    from = N;
+  }
+
+  for (const step of path) {
+    const tile = tiles[step.r * cols + step.c];
+    tile.need = (1 << step.from) | (1 << step.out);
+    tile.base = (step.from + 2) % 4 === step.out ? STRAIGHT : ELBOW;
+    tile.rot = 0;
+    while (rotateMask(tile.base, tile.rot) !== tile.need) tile.rot++;
+  }
+
+  // Scramble path tiles until the wanted number of taps is reached.
+  const pathTiles = path.map(p => tiles[p.r * cols + p.c]).sort(() => Math.random() - 0.5);
+  let wanted = tapsWanted(level), needed = 0;
+  for (const tile of pathTiles) {
+    if (wanted === 0) break;
+    const turns = tile.base === STRAIGHT || level <= 3 ? 1 : 1 + randInt(Math.min(3, wanted));
+    tile.rot = (tile.rot + 4 - turns) % 4;
+    wanted -= turns;
+    needed += turns;
+  }
+
+  for (const tile of tiles) tile.angle = tile.rot * Math.PI / 2;
+  return { cols, rows, tiles, source, exit, path, start: tiles.map(t => t.rot), budget: needed + spareTaps(level) };
+}
+
+// ---------- Game state ----------
+const isLandscape = () => window.innerWidth > window.innerHeight * 1.25;
+
+const game = {
+  state: 'menu', // menu | play | flow | spilled | won | lost | over | ad
+  paused: false,
+  level: 1, lives: MAX_LIVES, score: 0,
+  best: Number(load(BEST_KEY)) || 0,
+  lv: generateLevel(1, false),
+  taps: 0, bump: 0, delay: 0, drop: null, water: [], flowing: false, leak: null,
+  stateTime: 0, grow: 0, intro: 1,
+  cursor: { c: 0, r: 0, visible: false },
+  particles: [], time: 0,
+  coins: Number(load(COINS_KEY)) || 0,
+  earned: { score: 0, coins: 0, logs: 0, doubled: false },
+  left: 0, shownFor: 0, adBusy: false, pending: false, noVideo: false, watched: false, panel: 0
+};
+game.taps = game.lv.budget;
+
+// ---------- Leaderboard ----------
+// The leaderboard is plain game data: a name, a starting score and a ceiling for each entry.
+// Some entries move up whenever the player sets a new best.
+const LEADERBOARD = [
+  ['Mila', 180, 890], ['Theo', 390, 1420], ['Priya', 750, 2030], ['Jonas', 1210, 2680],
+  ['Amara', 1740, 3510], ['Mateo', 2460, 4330], ['Sofia', 3320, 5390],
+  ['Kenji', 4270, 6610], ['Elif', 5590, 7920], ['Omar', 7080, 9480]
+];
+
+function loadScores() {
+  let saved = null;
+  try { saved = JSON.parse(load(SCORES_KEY)); } catch { /* start fresh */ }
+  return LEADERBOARD.map(([, start, cap], i) => clamp(Number(saved && saved[i]) || start, start, cap));
+}
+const boardScores = loadScores();
+
+// Entries gain less than the player did, so the player can always catch them.
+function advanceBoard(gain) {
+  LEADERBOARD.forEach(([, , cap], i) => {
+    if (Math.random() > 0.45) return;
+    const step = Math.round(gain * (0.15 + Math.random() * 0.45) / 10) * 10;
+    boardScores[i] = Math.min(cap, boardScores[i] + step);
+  });
+  save(SCORES_KEY, JSON.stringify(boardScores));
+}
+
+// Everyone in rank order. The player wins ties.
+function standings() {
+  const rows = LEADERBOARD.map(([name], i) => ({ name, score: boardScores[i], you: false }));
+  rows.push({ name: 'You', score: game.best, you: true });
+  return rows.sort((a, b) => b.score - a.score || b.you - a.you);
+}
+
+// Fills a list with `count` rows around the player, who is highlighted.
+function renderBoard(list, count) {
+  const rows = standings();
+  const mine = rows.findIndex(row => row.you);
+  const first = clamp(mine - Math.floor(count / 2), 0, Math.max(0, rows.length - count));
+  list.innerHTML = `<li class="head">Leaderboard · you are #${mine + 1} of ${rows.length}</li>` +
+    rows.slice(first, first + count).map((row, i) =>
+      `<li class="${row.you ? 'you' : ''}"><span>${first + i + 1}</span><em>${row.name}</em><b>${row.score}</b></li>`).join('');
+}
+
+// ---------- End-of-level panel ----------
+const VIDEO_ICON = '<svg viewBox="0 0 20 16" aria-hidden="true"><rect width="20" height="16" rx="3" fill="#1c2a0c"/><path d="M7 4l7 4-7 4z" fill="#e9ffb0"/></svg>';
+
+function setDoubleButton() {
+  const button = $('doubleBtn');
+  let label = 'Double coins', off = false;
+  if (game.earned.doubled) { label = 'Doubled!'; off = true; }
+  else if (game.pending) { label = 'Loading…'; off = true; }
+  else if (game.noVideo || !CG.canReward()) { label = 'No video'; off = true; } // promises nothing
+  button.innerHTML = VIDEO_ICON + label;
+  button.disabled = off;
+  $('skipBtn').disabled = game.pending;
+}
+
+function showCoins() {
+  const { coins, logs, doubled } = game.earned;
+  $('resCoins').textContent = `+${coins}`;
+  $('resCoinsInfo').textContent = doubled ? 'coins, doubled' : `drop ${logs} + level ${LEVEL_COINS}`;
+}
+
+// Scales the card to whatever room the frame and the banner leave.
+function fitPanel() {
+  const card = $('card'), fit = $('fit'), banner = $('banner');
+  const w = window.innerWidth, h = window.innerHeight;
+  const room = h - 16 - (banner.hidden ? 0 : banner.offsetHeight + 8);
+  const wide = w > room * 1.2;
+  const board = $('resBoard');
+  board.hidden = !wide && room < 430;
+  card.classList.toggle('wide', wide && !board.hidden);
+  renderBoard(board, wide || room > 640 ? 5 : 3);
+  const scale = Math.min(1.25, (w - 16) / card.offsetWidth, room / card.offsetHeight);
+  card.style.transform = `scale(${scale})`;
+  fit.style.width = `${card.offsetWidth * scale}px`;
+  fit.style.height = `${card.offsetHeight * scale}px`;
+}
+
+// The largest banner that leaves the panel usable, or null.
+function bannerSize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  if (w >= 760 && h >= 520) return [728, 90];
+  if (w >= 490 && h >= 450) return [468, 60];
+  if (w >= 340 && h >= 640) return [320, 100];
+  if (w >= 336 && h >= 450) return [320, 50];
+  return null;
+}
+
+function showResults() {
+  game.state = 'results';
+  game.panel++;
+  game.left = RESULTS_SECONDS;
+  game.shownFor = 0;
+  game.pending = game.noVideo = game.watched = false;
+  CG.call(s => s.game.gameplayStop());
+  $('resTitle').textContent = `Level ${game.level} complete`;
+  $('resScore').textContent = `+${game.earned.score}`;
+  $('coinStat').classList.remove('pop');
+  showCoins();
+  setDoubleButton();
+  updateCountdown();
+  $('results').hidden = false;
+  const size = bannerSize(), panel = game.panel;
+  if (size) {
+    CG.showBanner($('banner'), size[0], size[1]).then(() => {
+      if (game.panel === panel && game.state === 'results') fitPanel();
+      else CG.call(s => s.banner.clearBanner('banner'));
+    });
+  }
+  fitPanel();
+}
+
+function updateCountdown() {
+  $('resBar').style.transform = `scaleX(${Math.max(0, game.left / RESULTS_SECONDS)})`;
+  $('resSecs').textContent = game.paused ? '❚❚' : `${Math.ceil(game.left)}s`;
+}
+
+// Leaves the panel. Points and coins were saved before it opened, so nothing is lost.
+function closeResults() {
+  if (game.state !== 'results' || game.pending || game.adBusy) return;
+  CG.clearBanner($('banner'));
+  $('results').hidden = true;
+  nextLevel();
+}
+
+function doubleCoins() {
+  if (game.state !== 'results' || game.shownFor < 0.4 || game.pending || game.earned.doubled || !CG.canReward()) return;
+  const earned = game.earned, panel = game.panel;
+  game.pending = true;
+  setDoubleButton();
+  const release = () => {
+    if (game.panel !== panel) return;
+    game.pending = false;
+    if (!earned.doubled) game.noVideo = true;
+    setDoubleButton();
+  };
+  CG.video('rewarded', watched => {
+    if (watched && !earned.doubled) { // the only place bonus coins are added
+      earned.doubled = true;
+      game.coins += earned.coins;
+      earned.coins *= 2;
+      save(COINS_KEY, String(game.coins));
+      if (game.panel === panel) {
+        game.watched = true;
+        game.left = Math.max(game.left, 3); // time to see the reward
+        showCoins();
+        $('coinStat').classList.add('pop');
+        Sound.win();
+      }
+    }
+    release();
+  }, release);
+}
+
+
+const tileAt = (c, r) => game.lv.tiles[r * game.lv.cols + c];
+const openings = tile => rotateMask(tile.base, tile.rot);
+const otherSide = (tile, from) => [N, E, S, W].find(d => d !== from && (openings(tile) & (1 << d)));
+
+// Does water entering tile (c, r) from side `from` reach the plant?
+function connected(c, r, from) {
+  const { cols, rows, exit } = game.lv;
+  for (let guard = 0; guard < cols * rows * 2; guard++) {
+    const tile = tileAt(c, r);
+    if (!(openings(tile) & (1 << from))) return false;
+    const out = otherSide(tile, from);
+    if (out === S && r === rows - 1) return c === exit;
+    c += DX[out];
+    r += DY[out];
+    from = (out + 2) % 4;
+    if (c < 0 || c >= cols || r < 0 || r >= rows) return false;
+  }
+  return false;
+}
+
+// Puts the current puzzle into play with a full tap counter and dry pipes.
+function armLevel() {
+  game.taps = game.lv.budget;
+  game.drop = null;
+  game.water = [];
+  game.flowing = false;
+  game.leak = null;
+  game.state = 'play';
+}
+
+function startLevel(level) {
+  game.level = level;
+  $('results').hidden = true;
+  // A lucky scramble can leave another route open, so reroll until a tap is really needed.
+  do game.lv = generateLevel(level, isLandscape()); while (connected(game.lv.source, 0, N));
+  armLevel();
+  game.grow = 0;
+  game.intro = 0;
+  game.paused = document.hidden; // e.g. the tab was left during an ad
+  game.cursor.c = game.lv.source;
+  game.cursor.r = 0;
+}
+
+// After a spill the same puzzle returns to its starting position, so it can be learned.
+function retryLevel() {
+  game.lv.tiles.forEach((tile, i) => { tile.rot = game.lv.start[i]; });
+  armLevel();
+}
+
+function newRun() {
+  game.lives = MAX_LIVES;
+  game.score = 0;
+  game.particles.length = 0;
+  startLevel(1);
+  $('start').hidden = $('over').hidden = true;
+  CG.call(s => s.game.gameplayStart());
+}
+
+// The water is released when the pipes connect, or when the last tap is used.
+function release(solved) {
+  game.state = 'flow';
+  game.delay = solved ? 0.25 : 0.8;
+}
+
+function rotate(c, r) {
+  if (game.state !== 'play' || game.taps <= 0) return;
+  const tile = tileAt(c, r);
+  tile.rot = (tile.rot + 1) % 4;
+  game.taps--;
+  game.bump = 1;
+  Sound.turn();
+  if (connected(game.lv.source, 0, N)) release(true);
+  else if (game.taps === 0) release(false);
+  else if (game.taps <= 3) Sound.low();
+}
+
+function enterTile(c, r, from) {
+  const tile = tileAt(c, r);
+  if (!(openings(tile) & (1 << from))) return spill(c, r, from);
+  game.drop = { c, r, from, out: otherSide(tile, from), t: 0 };
+}
+
+// The board freezes with the leak marked, so the player can see what went wrong.
+function spill(c, r, side) {
+  const p = cellCenter(c, r);
+  const x = p.x + DX[side] * layout.cell / 2, y = p.y + DY[side] * layout.cell / 2;
+  burst(x, y, '#7fd0ff', 22);
+  burst(x, y, '#5a3a20', 16);
+  Sound.splash();
+  game.drop = null;
+  game.leak = { c, r, side };
+  game.lives--;
+  game.state = game.lives > 0 ? 'spilled' : 'lost';
+  game.stateTime = game.lives > 0 ? 2 : 2.4;
+}
+
+function winLevel() {
+  const tier = tierOf(game.level);
+  const points = 100 + tier * 20 + game.taps * 10;
+  const logs = game.water.length; // every log the successful drop ran through
+  game.earned = { score: points, coins: logs + LEVEL_COINS, logs, doubled: false };
+  game.score += points;
+  game.coins += game.earned.coins;
+  save(COINS_KEY, String(game.coins));
+  game.drop = null;
+  game.state = 'won';
+  game.stateTime = 1.5;
+  if (game.level % 5 === 0) game.lives = Math.min(MAX_LIVES, game.lives + 1);
+  updateBest();
+  Sound.win();
+  const pot = plantPosition();
+  burst(pot.x, pot.y - layout.cell * 0.4, '#ffd86b', 26);
+  burst(pot.x, pot.y - layout.cell * 0.4, '#ff9ec4', 14);
+  if (game.level % 5 === 0) CG.call(s => s.game.happytime());
+}
+
+function updateBest() {
+  if (game.score > game.best) {
+    advanceBoard(game.score - game.best);
+    game.best = game.score;
+    save(BEST_KEY, String(game.best));
+  }
+}
+
+function nextLevel() {
+  const next = game.level + 1;
+  const resume = () => {
+    startLevel(next);
+    CG.call(s => s.game.gameplayStart());
+  };
+  // Every five levels there is an ad break, unless the player has just watched a video.
+  if (game.level % 5 !== 0 || game.watched) return resume();
+  game.state = 'ad';
+  CG.midgameAd(resume);
+}
+
+function gameOver() {
+  game.state = 'over';
+  updateBest();
+  $('finalScore').textContent = game.score;
+  $('finalInfo').textContent = `Level ${game.level} reached · Best ${game.best} · Coins ${game.coins}`;
+  renderBoard($('overBoard'), overRows());
+  $('over').hidden = false;
+  CG.call(s => s.game.gameplayStop());
+}
+
+const overRows = () => window.innerHeight > 640 ? 11 : window.innerHeight > 470 ? 7 : window.innerHeight > 330 ? 3 : 1;
+
+function restart() {
+  if (game.state !== 'over') return;
+  game.state = 'ad';
+  CG.midgameAd(newRun);
+}
+
+// ---------- Update ----------
+function update(dt) {
+  game.time += dt;
+  game.bump = Math.max(0, game.bump - dt * 4);
+  game.intro = Math.min(1, game.intro + dt * 1.8);
+
+  for (const tile of game.lv.tiles) {
+    const target = tile.rot * Math.PI / 2;
+    // Always turns clockwise, so 270° -> 0° does not spin backwards.
+    let diff = (target - tile.angle) % TAU;
+    if (diff < -0.01) diff += TAU;
+    if (diff > Math.PI * 1.99) diff -= TAU;
+    diff *= Math.exp(-18 * dt);
+    tile.angle = Math.abs(diff) < 0.01 ? target : target - diff;
+  }
+
+  for (const p of game.particles) {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 600 * dt;
+    p.life -= dt;
+  }
+  game.particles = game.particles.filter(p => p.life > 0);
+
+  if (game.state === 'flow') {
+    const d = game.drop;
+    if (!game.flowing) {
+      game.delay -= dt;
+      if (game.delay <= 0) {
+        game.flowing = true;
+        Sound.drip();
+        enterTile(game.lv.source, 0, N);
+      }
+    } else if (d) {
+      d.t += dt / FLOW_TIME;
+      if (d.t >= 1) {
+        game.water.push(d);
+        const c = d.c + DX[d.out], r = d.r + DY[d.out];
+        const { cols, rows, exit } = game.lv;
+        if (d.out === S && d.r === rows - 1 && d.c === exit) winLevel();
+        else if (c < 0 || c >= cols || r < 0 || r >= rows) spill(d.c, d.r, d.out);
+        else {
+          enterTile(c, r, (d.out + 2) % 4);
+          if (game.drop) Sound.tone(700, 900, 0.05, 'sine', 0.08);
+        }
+      }
+    }
+  } else if (game.state === 'won') {
+    game.grow = Math.min(1, game.grow + dt * 1.6);
+    game.stateTime -= dt;
+    if (game.stateTime <= 0) showResults();
+  } else if (game.state === 'results') {
+    game.shownFor += dt;
+    if (!game.pending) game.left -= dt;
+    updateCountdown();
+    if (game.left <= 0) closeResults();
+  } else if (game.state === 'spilled') {
+    game.stateTime -= dt;
+    if (game.stateTime <= 0) retryLevel();
+  } else if (game.state === 'lost') {
+    game.stateTime -= dt;
+    if (game.stateTime <= 0) gameOver();
+  }
+}
+
+// ---------- Layout ----------
+const layout = { w: 0, h: 0, dpr: 1, cell: 1, x: 0, y: 0, unit: 40, counter: {}, lives: {}, mute: {}, resizedAt: -1e9 };
+
+function resize() {
+  layout.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  layout.w = window.innerWidth;
+  layout.h = window.innerHeight;
+  layout.resizedAt = performance.now();
+  canvas.width = Math.max(1, Math.round(layout.w * layout.dpr));
+  canvas.height = Math.max(1, Math.round(layout.h * layout.dpr));
+  ctx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
+}
+
+// Recomputed every frame because the grid grows during a run.
+// Tall frames put the HUD on top; wide frames put it in a left column.
+function computeLayout() {
+  const { w, h } = layout, { cols, rows } = game.lv;
+  const side = isLandscape();
+  const u = clamp(Math.min(w, h) * 0.11, 28, 84);
+  const left = side ? u * 2.6 : 0, top = side ? 0 : u * 1.8;
+  // One spare cell above for the leaf and one below for the plant.
+  const cell = Math.max(4, Math.min((w - left) / (cols + 0.6), (h - top - 6) / (rows + 2), 120));
+  layout.unit = u;
+  layout.cell = cell;
+  layout.x = side ? clamp((w - cols * cell) / 2, left + cell * 0.3, w - cell * (cols + 0.3)) : (w - cols * cell) / 2;
+  layout.y = top + (h - top - (rows + 2) * cell) / 2 + cell;
+  if (side) {
+    layout.counter = { x: left / 2, y: u * 1.0, w: u * 2.3, h: u * 1.65 };
+    layout.lives = { x: left / 2, y: u * 2.82, w: u * 2.0, h: u * 1.7 };
+    layout.mute = { x: w - u * 0.55, y: u * 0.55, r: u * 0.4 };
+  } else {
+    layout.counter = { x: w / 2, y: u * 0.92, w: u * 2.25, h: u * 1.65 };
+    layout.lives = { x: u * 0.85, y: u * 0.92, w: u * 1.55, h: u * 1.7 };
+    layout.mute = { x: w - u * 0.58, y: u * 0.65, r: u * 0.42 };
+  }
+}
+
+const cellCenter = (c, r) => ({ x: layout.x + (c + 0.5) * layout.cell, y: layout.y + (r + 0.5) * layout.cell });
+const plantPosition = () => ({
+  x: layout.x + (game.lv.exit + 0.5) * layout.cell,
+  y: layout.y + (game.lv.rows + 0.72) * layout.cell
+});
+
+function burst(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * TAU, speed = 40 + Math.random() * 180;
+    game.particles.push({ x, y, color, size: 0.5 + Math.random(), vx: Math.cos(a) * speed, vy: Math.sin(a) * speed - 120, life: 0.4 + Math.random() * 0.5 });
+  }
+}
+
+// ---------- Procedural textures ----------
+// Everything static is painted once into off-screen canvases; each frame only copies them.
+function rng(seed) {
+  return () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.ceil(w));
+  c.height = Math.max(1, Math.ceil(h));
+  return [c, c.getContext('2d')];
+}
+
+// Tileable fractal value noise, 256 x 256, values 0..1.
+function noiseMap(seed, base, octaves, baseY = base) {
+  const r = rng(seed), out = new Float32Array(65536);
+  let amp = 1, total = 0;
+  for (let o = 0; o < octaves; o++) {
+    const f = base << o, fh = baseY << o;
+    const lattice = Float32Array.from({ length: f * fh }, r);
+    for (let y = 0; y < 256; y++) {
+      const gy = y / 256 * fh, y0 = gy | 0, y1 = (y0 + 1) % fh, fy = gy - y0, sy = fy * fy * (3 - 2 * fy);
+      for (let x = 0; x < 256; x++) {
+        const gx = x / 256 * f, x0 = gx | 0, x1 = (x0 + 1) % f, fx = gx - x0, sx = fx * fx * (3 - 2 * fx);
+        const a = lattice[y0 * f + x0] + (lattice[y0 * f + x1] - lattice[y0 * f + x0]) * sx;
+        const b = lattice[y1 * f + x0] + (lattice[y1 * f + x1] - lattice[y1 * f + x0]) * sx;
+        out[y * 256 + x] += amp * (a + (b - a) * sy);
+      }
+    }
+    total += amp;
+    amp *= 0.55;
+  }
+  for (let i = 0; i < out.length; i++) out[i] /= total;
+  return out;
+}
+
+// Colours a height map and lights it from the top left.
+function litTexture(height, bump, colorAt) {
+  const [c, g] = makeCanvas(256, 256);
+  const img = g.createImageData(256, 256), d = img.data;
+  const at = (x, y) => height[(y & 255) * 256 + (x & 255)];
+  for (let y = 0; y < 256; y++) {
+    for (let x = 0; x < 256; x++) {
+      const i = y * 256 + x;
+      const light = 1 + (at(x + 1, y) - at(x - 1, y) + at(x, y + 1) - at(x, y - 1)) * bump;
+      const rgb = colorAt(i, x, y);
+      d[i * 4] = rgb[0] * light;
+      d[i * 4 + 1] = rgb[1] * light;
+      d[i * 4 + 2] = rgb[2] * light;
+      d[i * 4 + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
+const mix = (a, b, t) => { t = clamp(t, 0, 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+
+function makeMaterials() {
+  const broad = noiseMap(1, 4, 6), mid = noiseMap(2, 8, 5), fine = noiseMap(3, 32, 3);
+  const combine = fn => Float32Array.from({ length: 65536 }, (_, i) => fn(i, i & 255, i >> 8));
+
+  const soilH = combine(i => broad[i] * 0.55 + fine[i] * 0.45);
+  const soil = litTexture(soilH, 2.4, i => {
+    const col = mix([48, 30, 17], [116, 78, 47], (mid[i] - 0.3) * 2.4);
+    return fine[i] > 0.7 ? mix(col, [168, 130, 90], (fine[i] - 0.7) * 4) : col;
+  });
+  const moss = litTexture(fine, 2.6, i => mix([30, 58, 18], [134, 168, 52], (broad[i] * 0.4 + fine[i] * 0.6 - 0.36) * 2.8));
+  // Bark: noise stretched vertically gives furrows. Wood: noise stretched sideways gives grain.
+  const furrows = noiseMap(4, 24, 4, 3), grain = noiseMap(5, 2, 4, 12);
+  const barkH = combine(i => Math.min(1, Math.abs(furrows[i] - 0.5) * 5) * 0.8 + fine[i] * 0.3);
+  const bark = litTexture(barkH, 1.5, i => mix([34, 20, 11], [128, 94, 60], barkH[i] * 1.05 - 0.05));
+  const woodH = combine((i, x, y) => 0.5 + 0.5 * Math.sin(y * Math.PI * 20 / 256 + grain[i] * 16));
+  const wood = litTexture(woodH, 0.35, i => mix([106, 66, 34], [170, 116, 66], woodH[i] * 0.75 + fine[i] * 0.4 - 0.1));
+  const stoneH = combine(i => broad[i] * 0.7 + fine[i] * 0.5);
+  const stone = litTexture(stoneH, 1.8, i => mix([74, 76, 68], [164, 162, 142], (mid[i] - 0.3) * 2 + (fine[i] - 0.5)));
+  return { soil, moss, bark, wood, stone };
+}
+
+const material = makeMaterials();
+
+function pattern(g, tex, scale, ox = 0, oy = 0) {
+  const p = g.createPattern(tex, 'repeat');
+  p.setTransform(new DOMMatrix([scale, 0, 0, scale, ox, oy]));
+  return p;
+}
+
+// ---------- Small painted objects ----------
+function roundedPath(g, x, y, w, h, r) {
+  g.beginPath();
+  if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h);
+}
+
+// A smooth, irregular closed outline.
+function blobPath(g, x, y, rx, ry, r, jitter = 0.2, points = 10) {
+  const p = [];
+  for (let i = 0; i < points; i++) {
+    const a = i / points * TAU, k = 1 - jitter + r() * jitter * 2;
+    p.push([x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k]);
+  }
+  g.beginPath();
+  g.moveTo((p[0][0] + p[points - 1][0]) / 2, (p[0][1] + p[points - 1][1]) / 2);
+  p.forEach((a, i) => {
+    const b = p[(i + 1) % points];
+    g.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+  });
+  g.closePath();
+}
+
+function softShadow(g, x, y, rx, ry, alpha) {
+  g.save();
+  g.translate(x, y);
+  g.scale(rx, ry);
+  const grad = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+  grad.addColorStop(0, `rgba(0,0,0,${alpha})`);
+  grad.addColorStop(0.6, `rgba(0,0,0,${alpha * 0.6})`);
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grad;
+  g.beginPath();
+  g.arc(0, 0, 1, 0, TAU);
+  g.fill();
+  g.restore();
+}
+
+function leafSprite(light, dark, vein) {
+  const [c, g] = makeCanvas(128, 72);
+  g.beginPath();
+  g.moveTo(8, 36);
+  g.bezierCurveTo(30, -2, 86, 4, 126, 36);
+  g.bezierCurveTo(88, 70, 32, 72, 8, 36);
+  const grad = g.createLinearGradient(0, 6, 0, 66);
+  grad.addColorStop(0, light);
+  grad.addColorStop(0.5, light);
+  grad.addColorStop(0.52, dark);
+  grad.addColorStop(1, dark);
+  g.fillStyle = grad;
+  g.fill();
+  const tip = g.createLinearGradient(0, 0, 128, 0);
+  tip.addColorStop(0, 'rgba(0,0,0,.35)');
+  tip.addColorStop(0.6, 'rgba(0,0,0,0)');
+  tip.addColorStop(1, 'rgba(255,255,200,.22)');
+  g.fillStyle = tip;
+  g.fill();
+  g.strokeStyle = vein;
+  g.lineCap = 'round';
+  g.lineWidth = 2.5;
+  g.beginPath();
+  g.moveTo(0, 36);
+  g.quadraticCurveTo(62, 33, 116, 36);
+  g.stroke();
+  g.lineWidth = 1.2;
+  for (let x = 28; x < 96; x += 16) {
+    g.beginPath();
+    g.moveTo(x, 35);
+    g.quadraticCurveTo(x + 10, 26, x + 20, 16 + Math.abs(x - 60) * 0.12);
+    g.moveTo(x, 36);
+    g.quadraticCurveTo(x + 10, 46, x + 20, 57 - Math.abs(x - 60) * 0.12);
+    g.stroke();
+  }
+  return c;
+}
+
+const vein = 'rgba(225,245,160,.55)';
+const greens = [
+  leafSprite('#a9d558', '#6c9c34', vein), leafSprite('#73ab45', '#43752a', vein),
+  leafSprite('#4d8536', '#2a5522', vein), leafSprite('#2f6130', '#18391c', 'rgba(170,210,130,.35)')
+];
+const litter = [
+  leafSprite('#c9863a', '#8c4e1e', 'rgba(255,220,150,.45)'), leafSprite('#9c642c', '#5c3414', 'rgba(230,190,130,.35)'),
+  leafSprite('#d3a94a', '#93701f', 'rgba(255,240,170,.45)')
+];
+const petal = leafSprite('#ffc6e0', '#ee7fb0', 'rgba(255,255,255,.6)');
+
+// Draws a leaf whose stalk is at (x, y), pointing along `angle`.
+function stamp(g, sprite, x, y, angle, len, wide = 1) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(angle);
+  g.drawImage(sprite, 0, -len * 0.281 * wide, len, len * 0.5625 * wide);
+  g.restore();
+}
+
+function stone(g, x, y, rx, ry, r, mossy) {
+  softShadow(g, x + rx * 0.2, y + ry * 0.45, rx * 1.35, ry * 1.2, 0.6);
+  g.save();
+  blobPath(g, x, y, rx, ry, r, 0.14, 9);
+  g.clip();
+  g.fillStyle = pattern(g, material.stone, Math.max(rx, 12) / 90, r() * 200, r() * 200);
+  g.fillRect(x - rx * 1.4, y - ry * 1.4, rx * 2.8, ry * 2.8);
+  const light = g.createRadialGradient(x - rx * 0.45, y - ry * 0.55, 0, x, y, rx * 1.35);
+  light.addColorStop(0, 'rgba(255,245,205,.45)');
+  light.addColorStop(0.45, 'rgba(255,245,205,0)');
+  light.addColorStop(1, 'rgba(0,0,0,.65)');
+  g.fillStyle = light;
+  g.fillRect(x - rx * 1.4, y - ry * 1.4, rx * 2.8, ry * 2.8);
+  if (mossy) {
+    blobPath(g, x - rx * 0.2, y - ry * 0.7, rx * 0.9, ry * 0.65, r, 0.35, 12);
+    g.fillStyle = pattern(g, material.moss, Math.max(rx, 12) / 70);
+    g.globalAlpha = 0.95;
+    g.fill();
+  }
+  g.restore();
+}
+
+function mossTuft(g, x, y, size, r) {
+  softShadow(g, x, y + size * 0.3, size * 1.2, size * 0.8, 0.4);
+  const tones = ['#35581c', '#547c26', '#7a9f34', '#a7c24a'];
+  for (let i = 0; i < 34; i++) {
+    const a = r() * TAU, d = Math.sqrt(r()) * size, t = i / 34;
+    g.fillStyle = tones[Math.min(3, Math.floor(t * 4))];
+    g.beginPath();
+    g.arc(x + Math.cos(a) * d - t * size * 0.2, y + Math.sin(a) * d * 0.65 - t * size * 0.2, size * (0.3 - t * 0.18), 0, TAU);
+    g.fill();
+  }
+}
+
+function mushroom(g, x, y, size) {
+  softShadow(g, x + size * 0.2, y, size * 0.9, size * 0.3, 0.55);
+  const stem = g.createLinearGradient(x - size * 0.25, 0, x + size * 0.25, 0);
+  stem.addColorStop(0, '#f3e3bd');
+  stem.addColorStop(1, '#93794f');
+  g.fillStyle = stem;
+  roundedPath(g, x - size * 0.18, y - size * 0.8, size * 0.36, size * 0.82, size * 0.16);
+  g.fill();
+  const cap = g.createRadialGradient(x - size * 0.25, y - size * 1.1, size * 0.05, x, y - size * 0.75, size * 0.75);
+  cap.addColorStop(0, '#eda05a');
+  cap.addColorStop(1, '#7a2f18');
+  g.fillStyle = cap;
+  g.beginPath();
+  g.ellipse(x, y - size * 0.75, size * 0.62, size * 0.52, 0, Math.PI, TAU);
+  g.quadraticCurveTo(x, y - size * 0.55, x - size * 0.62, y - size * 0.75);
+  g.fill();
+  g.fillStyle = 'rgba(255,235,200,.75)';
+  [[-0.22, -1.05, 0.07], [0.18, -1.12, 0.05], [0.3, -0.9, 0.06]].forEach(([dx, dy, s]) => {
+    g.beginPath();
+    g.arc(x + dx * size, y + dy * size, s * size, 0, TAU);
+    g.fill();
+  });
+}
+
+function fern(g, x, y, angle, len, bend, sprite) {
+  const pts = [[x, y, angle]];
+  for (let i = 1; i <= 16; i++) {
+    const a = angle + bend * i / 16, p = pts[i - 1];
+    pts.push([p[0] + Math.cos(a) * len / 16, p[1] + Math.sin(a) * len / 16, a]);
+  }
+  for (let i = 2; i < 16; i++) {
+    const [px, py, a] = pts[i], size = len * 0.24 * (1 - i / 19) * (i < 4 ? 0.7 : 1);
+    stamp(g, sprite, px, py, a - 1.15, size, 0.7);
+    stamp(g, sprite, px, py, a + 1.15, size, 0.7);
+  }
+  stamp(g, sprite, pts[15][0], pts[15][1], pts[16][2], len * 0.1, 0.7);
+  g.strokeStyle = '#3d5c1d';
+  g.lineWidth = Math.max(1, len * 0.016);
+  g.lineCap = 'round';
+  g.beginPath();
+  pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+  g.stroke();
+}
+
+function vine(g, x0, y0, cx, cy, x1, y1, width, leaf, r) {
+  g.lineCap = 'round';
+  for (const [color, w, off] of [['#2a3a12', width, 0], ['#6d8a32', width * 0.4, -width * 0.2]]) {
+    g.strokeStyle = color;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(x0 + off, y0);
+    g.quadraticCurveTo(cx + off, cy, x1 + off, y1);
+    g.stroke();
+  }
+  for (let t = 0.08, side = 1; t <= 1; t += 0.075, side = -side) {
+    const u = 1 - t;
+    const x = u * u * x0 + 2 * u * t * cx + t * t * x1, y = u * u * y0 + 2 * u * t * cy + t * t * y1;
+    stamp(g, greens[Math.floor(r() * 3)], x, y, Math.PI / 2 - side * (0.6 + r() * 0.6), leaf * (0.6 + r() * 0.6));
+  }
+}
+
+function trunk(g, cx, top, bottom, width, r) {
+  const left = [], right = [];
+  for (let i = 0; i <= 10; i++) {
+    const t = i / 10, y = top + (bottom - top) * t;
+    const half = width / 2 * (0.82 + t * 0.18 + Math.pow(t, 9) * 0.9);
+    left.push([cx - half + (r() - 0.5) * width * 0.12, y]);
+    right.push([cx + half + (r() - 0.5) * width * 0.12, y]);
+  }
+  softShadow(g, cx + width * 0.2, bottom, width * 1.3, width * 0.3, 0.7);
+  g.save();
+  g.beginPath();
+  left.concat(right.reverse()).forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+  g.closePath();
+  g.clip();
+  g.fillStyle = pattern(g, material.bark, Math.max(0.25, width / 170), cx, r() * 200);
+  g.fillRect(cx - width * 1.2, top, width * 2.4, bottom - top);
+  const round = g.createLinearGradient(cx - width * 0.6, 0, cx + width * 0.6, 0);
+  round.addColorStop(0, 'rgba(0,0,0,.55)');
+  round.addColorStop(0.3, 'rgba(255,222,150,.26)');
+  round.addColorStop(0.55, 'rgba(0,0,0,.05)');
+  round.addColorStop(1, 'rgba(0,0,0,.8)');
+  g.fillStyle = round;
+  g.fillRect(cx - width * 1.2, top, width * 2.4, bottom - top);
+  g.fillStyle = pattern(g, material.moss, Math.max(0.3, width / 130));
+  for (let i = 0; i < 6; i++) {
+    blobPath(g, cx - width * (0.25 + r() * 0.3), bottom - (bottom - top) * r() * r(), width * (0.12 + r() * 0.2), width * (0.2 + r() * 0.5), r, 0.4, 12);
+    g.fill();
+  }
+  const kx = cx + (r() - 0.5) * width * 0.3, ky = top + (bottom - top) * (0.3 + r() * 0.3);
+  for (let i = 3; i > 0; i--) {
+    g.fillStyle = i === 1 ? '#140b05' : i === 2 ? '#6a492c' : '#2c1b0e';
+    g.beginPath();
+    g.ellipse(kx, ky, width * 0.045 * i, width * 0.075 * i, 0.15, 0, TAU);
+    g.fill();
+  }
+  g.restore();
+}
+
+// ---------- Background scene ----------
+function buildBackground(w, h, scale) {
+  const [canvasBg, g] = makeCanvas(w * scale, h * scale);
+  g.scale(scale, scale);
+  const r = rng(11), u = Math.min(w, h), horizon = h * 0.64;
+
+  const sky = g.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, '#1d3a2b');
+  sky.addColorStop(0.5, '#4f7a55');
+  sky.addColorStop(1, '#a8bd7a');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, w, h);
+  const sun = g.createRadialGradient(w * 0.32, h * 0.2, 0, w * 0.32, h * 0.2, u * 0.85);
+  sun.addColorStop(0, 'rgba(255,240,180,.85)');
+  sun.addColorStop(1, 'rgba(255,240,180,0)');
+  g.fillStyle = sun;
+  g.fillRect(0, 0, w, h);
+
+  // Distant layers are painted small and scaled up, which blurs them and gives depth.
+  const layer = (shrink, paint) => {
+    const [c, lg] = makeCanvas(w / shrink, h / shrink);
+    lg.scale(1 / shrink, 1 / shrink);
+    paint(lg);
+    g.drawImage(c, 0, 0, w, h);
+  };
+  layer(5, lg => {
+    for (let x = 0; x < w; x += u * 0.07 + r() * u * 0.06) {
+      lg.fillStyle = `rgba(52,88,66,${0.45 + r() * 0.35})`;
+      lg.fillRect(x, -5, u * (0.012 + r() * 0.025), horizon + 10);
+    }
+    for (let i = 0; i < 260; i++) {
+      lg.fillStyle = `rgba(${60 + r() * 40},${105 + r() * 45},${66 + r() * 20},.4)`;
+      lg.beginPath();
+      lg.arc(r() * w, r() * r() * horizon, u * (0.025 + r() * 0.045), 0, TAU);
+      lg.fill();
+    }
+  });
+  layer(2.4, lg => {
+    const count = Math.max(3, Math.round(w / (u * 0.3)));
+    for (let i = 0; i < count; i++) trunk(lg, (i + 0.2 + r() * 0.6) * w / count, -10, horizon + u * 0.03, u * (0.035 + r() * 0.05), r);
+    lg.globalCompositeOperation = 'source-atop';
+    lg.fillStyle = 'rgba(96,135,96,.55)';
+    lg.fillRect(0, 0, w, h);
+  });
+  const mist = g.createLinearGradient(0, horizon - u * 0.25, 0, horizon + u * 0.05);
+  mist.addColorStop(0, 'rgba(190,210,150,0)');
+  mist.addColorStop(1, 'rgba(190,210,150,.45)');
+  g.fillStyle = mist;
+  g.fillRect(0, horizon - u * 0.25, w, u * 0.3);
+
+  // Forest floor.
+  g.save();
+  g.beginPath();
+  g.moveTo(0, h);
+  for (let x = 0; x <= w + 40; x += 40) g.lineTo(x, horizon + Math.sin(x * 0.013) * u * 0.018 + r() * u * 0.012);
+  g.lineTo(w, h);
+  g.closePath();
+  g.clip();
+  g.fillStyle = pattern(g, material.soil, clamp(u / 700, 0.5, 1.4));
+  g.fillRect(0, horizon - u * 0.1, w, h);
+  g.fillStyle = pattern(g, material.moss, clamp(u / 800, 0.4, 1.2));
+  for (let i = 0; i < 26; i++) {
+    const y = horizon + r() * r() * (h - horizon);
+    blobPath(g, r() * w, y, u * (0.05 + r() * 0.13), u * (0.015 + r() * 0.03), r, 0.45, 14);
+    g.fill();
+  }
+  const depth = g.createLinearGradient(0, horizon, 0, h);
+  depth.addColorStop(0, 'rgba(170,190,120,.45)');
+  depth.addColorStop(0.3, 'rgba(0,0,0,0)');
+  depth.addColorStop(1, 'rgba(0,0,0,.55)');
+  g.fillStyle = depth;
+  g.fillRect(0, horizon - u * 0.1, w, h);
+  g.restore();
+
+  // Glossy mud puddles.
+  for (let i = 0; i < 5; i++) {
+    const x = (i + r()) * w / 5, y = horizon + (h - horizon) * (0.3 + r() * 0.6), rx = u * (0.06 + r() * 0.08), ry = rx * 0.28;
+    blobPath(g, x, y, rx * 1.18, ry * 1.3, r, 0.2, 12);
+    g.fillStyle = 'rgba(74,48,26,.9)';
+    g.fill();
+    blobPath(g, x, y, rx, ry, r, 0.15, 12);
+    const mud = g.createLinearGradient(0, y - ry, 0, y + ry);
+    mud.addColorStop(0, '#150c05');
+    mud.addColorStop(0.65, '#4a3018');
+    mud.addColorStop(1, '#8b7a4c');
+    g.fillStyle = mud;
+    g.fill();
+    g.strokeStyle = 'rgba(232,240,200,.5)';
+    g.lineWidth = Math.max(1, u * 0.004);
+    g.beginPath();
+    g.ellipse(x - rx * 0.15, y, rx * 0.55, ry * 0.45, 0, 0.15 * Math.PI, 0.6 * Math.PI);
+    g.stroke();
+  }
+  for (let i = 0; i < 220; i++) {
+    const t = r(), y = horizon + t * (h - horizon), size = u * (0.018 + t * 0.035);
+    stamp(g, litter[Math.floor(r() * 3)], r() * w, y, r() * TAU, size, 0.5 + r() * 0.5);
+  }
+  for (let i = 0; i < 14; i++) {
+    const t = r(), size = u * (0.012 + t * 0.028);
+    stone(g, r() * w, horizon + u * 0.02 + t * (h - horizon), size * 1.4, size, r, r() < 0.6);
+  }
+  for (let i = 0; i < 90; i++) { // grass tufts
+    const t = r(), x = r() * w, y = horizon + t * (h - horizon), tall = u * (0.02 + t * 0.03);
+    g.strokeStyle = ['#56802c', '#7fa23c', '#3c621f'][Math.floor(r() * 3)];
+    g.lineWidth = Math.max(1, u * 0.004);
+    for (let k = -2; k <= 2; k++) {
+      g.beginPath();
+      g.moveTo(x + k * 2, y);
+      g.quadraticCurveTo(x + k * tall * 0.12, y - tall * 0.7, x + k * tall * 0.34, y - tall * (1 - Math.abs(k) * 0.14));
+      g.stroke();
+    }
+  }
+
+  // Near trees frame the scene.
+  const tw = u * 0.2;
+  trunk(g, w * 0.02, -20, h * 0.86, tw * 1.1, r);
+  trunk(g, w * 0.985, -20, h * 0.8, tw, r);
+  if (w > h * 1.2) trunk(g, w * 0.84, -20, horizon + u * 0.06, tw * 0.5, r);
+  vine(g, w * 0.02 + tw * 0.6, -10, w * 0.02 - tw * 0.7, h * 0.3, w * 0.02 + tw * 0.45, h * 0.62, u * 0.012, u * 0.05, r);
+  [[0.95, -0.4, 0.55], [0.02, 0.5, 0.2], [0.99, -0.1, 0.34]].forEach(([fx, lean, fy]) =>
+    vine(g, w * fx, -10, w * fx + lean * u * 0.2, h * fy * 0.6, w * fx + lean * u * 0.12, h * fy, u * 0.009, u * 0.045, r));
+  for (let i = 0; i < 4; i++) {
+    mushroom(g, w * 0.02 + tw * (0.4 + i * 0.22), h * (0.86 + r() * 0.04), u * (0.025 + r() * 0.025));
+    mushroom(g, w * 0.985 - tw * (0.4 + i * 0.2), h * (0.81 + r() * 0.05), u * (0.018 + r() * 0.022));
+  }
+  for (const side of [0, 1]) {
+    for (let i = 0; i < 6; i++) {
+      const a = -Math.PI / 2 + (side ? -1 : 1) * (0.15 + i * 0.22);
+      fern(g, side ? w : 0, h * 0.93, a, u * (0.2 + r() * 0.14), (side ? -1 : 1) * (0.7 + r() * 0.5), greens[i % 3]);
+    }
+  }
+
+  // Sun shafts.
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 4; i++) {
+    const x = w * (0.08 + i * 0.2 + r() * 0.08), wide = u * (0.05 + r() * 0.09);
+    const beam = g.createLinearGradient(x, 0, x + h * 0.25, h * 0.85);
+    beam.addColorStop(0, 'rgba(255,236,160,.17)');
+    beam.addColorStop(1, 'rgba(255,236,160,0)');
+    g.fillStyle = beam;
+    g.beginPath();
+    g.moveTo(x, -10);
+    g.lineTo(x + wide, -10);
+    g.lineTo(x + h * 0.38 + wide * 2.4, h * 0.9);
+    g.lineTo(x + h * 0.38, h * 0.9);
+    g.fill();
+  }
+  g.restore();
+
+  // Canopy, darkest at the back.
+  const clusters = Math.ceil(w / (u * 0.07));
+  for (let tone = 3; tone >= 0; tone--) {
+    for (let i = 0; i <= clusters; i++) {
+      const edge = Math.abs(i / clusters - 0.5) * 2;
+      const cx = i / clusters * w + (r() - 0.5) * u * 0.1;
+      const cy = (r() - 0.4) * u * 0.08 + edge * edge * u * 0.14 - tone * u * 0.004;
+      for (let k = 0; k < (tone === 3 ? 10 : 5); k++) {
+        stamp(g, greens[tone], cx + (r() - 0.5) * u * 0.12, cy + (r() - 0.5) * u * 0.1, Math.PI / 2 + (r() - 0.5) * 2.6, u * (0.05 + r() * 0.045));
+      }
+    }
+  }
+
+  const vignette = g.createRadialGradient(w / 2, h * 0.48, u * 0.35, w / 2, h / 2, Math.hypot(w, h) * 0.62);
+  vignette.addColorStop(0, 'rgba(0,0,0,0)');
+  vignette.addColorStop(1, 'rgba(4,10,4,.72)');
+  g.fillStyle = vignette;
+  g.fillRect(0, 0, w, h);
+  return canvasBg;
+}
+
+// ---------- Tile and pipe sprites ----------
+function tileSprite(s, seed) {
+  const [c, g] = makeCanvas(s, s);
+  const r = rng(100 + seed), a = s * 0.035, b = s - a * 2;
+  roundedPath(g, a + s * 0.015, a + s * 0.025, b, b - s * 0.02, s * 0.14);
+  g.fillStyle = 'rgba(0,0,0,.55)';
+  g.fill();
+  g.save();
+  roundedPath(g, a, a, b - s * 0.012, b - s * 0.018, s * 0.14);
+  g.clip();
+  g.fillStyle = pattern(g, material.soil, Math.max(0.35, s / 240), r() * 256, r() * 256);
+  g.fillRect(0, 0, s, s);
+  const bevel = g.createLinearGradient(0, 0, s, s);
+  bevel.addColorStop(0, 'rgba(255,214,150,.3)');
+  bevel.addColorStop(0.35, 'rgba(255,214,150,0)');
+  bevel.addColorStop(0.65, 'rgba(0,0,0,.08)');
+  bevel.addColorStop(1, 'rgba(0,0,0,.5)');
+  g.fillStyle = bevel;
+  g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 3; i++) stone(g, s * (0.1 + r() * 0.8), s * (0.1 + r() * 0.8), s * (0.025 + r() * 0.035), s * (0.02 + r() * 0.025), r, false);
+  g.globalAlpha = 0.75;
+  stamp(g, litter[seed % 3], s * (r() < 0.5 ? 0.06 : 0.72), s * (0.12 + r() * 0.76), r() * 1.6 - 0.8, s * 0.24);
+  g.globalAlpha = 1;
+  mossTuft(g, s * (r() < 0.5 ? 0.12 : 0.88), s * (r() < 0.5 ? 0.12 : 0.88), s * 0.09, r);
+  g.restore();
+  roundedPath(g, a + 1, a + 1, b - s * 0.012 - 2, b - s * 0.018 - 2, s * 0.135);
+  const rim = g.createLinearGradient(0, 0, s, s);
+  rim.addColorStop(0, 'rgba(255,222,165,.6)');
+  rim.addColorStop(0.5, 'rgba(255,222,165,.08)');
+  rim.addColorStop(1, 'rgba(0,0,0,.45)');
+  g.strokeStyle = rim;
+  g.lineWidth = Math.max(1, s * 0.02);
+  g.stroke();
+  return c;
+}
+
+// A split, hollowed log seen from above: bark sides, pale cut wood, dark wet channel.
+// It is painted separately for each rotation so the light always comes from the top left.
+function pipeSprite(s, base, rot, variant) {
+  const size = Math.ceil(s * 1.2), mid = size / 2;
+  const [c, g] = makeCanvas(size, size);
+  const r = rng(300 + variant * 7 + base);
+  const stroke = (width, style, off = 0, shift = 0) => {
+    g.save();
+    g.translate(mid + shift * s, mid + shift * s);
+    g.rotate(rot * Math.PI / 2);
+    g.beginPath();
+    if (base === STRAIGHT) {
+      g.moveTo(off * s, -s / 2);
+      g.lineTo(off * s, s / 2);
+    } else {
+      g.arc(s / 2, -s / 2, s / 2 + off * s, Math.PI, Math.PI / 2, true);
+    }
+    g.lineWidth = Math.max(0.6, width * s);
+    g.strokeStyle = typeof style === 'function' ? style() : style;
+    g.stroke();
+    g.restore();
+  };
+
+  g.shadowColor = 'rgba(0,0,0,.7)';
+  g.shadowBlur = s * 0.09;
+  g.shadowOffsetX = g.shadowOffsetY = s * 0.045;
+  stroke(0.46, '#22130a');
+  g.shadowColor = 'transparent';
+  stroke(0.45, () => pattern(g, material.bark, s / 260));
+  stroke(0.43, 'rgba(255,205,135,.3)', 0, -0.012);
+  stroke(0.39, () => pattern(g, material.bark, s / 260, 90), 0, 0.004);
+  stroke(0.37, '#5b3a1d');
+  stroke(0.34, '#d9ab70');
+  g.globalAlpha = 0.45;
+  stroke(0.34, () => pattern(g, material.wood, s / 300));
+  g.globalAlpha = 1;
+  for (const off of [-0.142, -0.118, 0.12, 0.146]) stroke(0.008, 'rgba(112,66,28,.6)', off);
+  stroke(0.014, 'rgba(255,240,205,.8)', -0.163, -0.004);
+  stroke(0.014, 'rgba(255,240,205,.8)', 0.163, -0.004);
+  stroke(0.215, '#7d5130');
+  stroke(0.195, '#1f1108');
+  stroke(0.145, '#4a2c16', 0, 0.017);
+  stroke(0.085, '#5a371c', 0, 0.022);
+  stroke(0.018, 'rgba(185,225,230,.28)', -0.015, 0.02);
+
+  // Moss, a creeper or a fungus on the bark, so no two logs look alike.
+  const at = (t, off) => {
+    let x, y;
+    if (base === STRAIGHT) { x = off * s; y = (t - 0.5) * s; }
+    else {
+      const a = Math.PI - t * Math.PI / 2, rad = s / 2 + off * s;
+      x = s / 2 + Math.cos(a) * rad;
+      y = -s / 2 + Math.sin(a) * rad;
+    }
+    const k = rot * Math.PI / 2;
+    return [mid + x * Math.cos(k) - y * Math.sin(k), mid + x * Math.sin(k) + y * Math.cos(k)];
+  };
+  const side = variant === 1 ? -1 : 1;
+  const [mx, my] = at(0.25 + r() * 0.5, side * 0.2);
+  mossTuft(g, mx, my, s * 0.07, r);
+  if (variant === 2) {
+    for (let t = 0.14; t < 0.9; t += 0.18) {
+      const [x, y] = at(t, -0.2 + Math.sin(t * 14) * 0.025);
+      stamp(g, greens[Math.floor(r() * 2)], x, y, r() * TAU, s * 0.11);
+    }
+  } else if (variant === 0) {
+    for (const [t, size2] of [[0.72, 0.035], [0.8, 0.025]]) {
+      const [x, y] = at(t, 0.21);
+      const cap = g.createRadialGradient(x - s * 0.01, y - s * 0.01, 0, x, y, s * size2);
+      cap.addColorStop(0, '#ffe3b0');
+      cap.addColorStop(1, '#b0642c');
+      g.fillStyle = cap;
+      g.beginPath();
+      g.arc(x, y, s * size2, 0, TAU);
+      g.fill();
+    }
+  }
+  return c;
+}
+
+// The dug bed the grid sits in, ringed with mossy stones.
+function buildBoard(s, lv) {
+  const pad = s * 0.6, w = lv.cols * s, h = lv.rows * s;
+  const [c, g] = makeCanvas(w + pad * 2, h + pad * 2);
+  const r = rng(lv.cols * 31 + lv.rows);
+  g.translate(pad, pad);
+  g.shadowColor = 'rgba(0,0,0,.75)';
+  g.shadowBlur = s * 0.35;
+  g.shadowOffsetY = s * 0.12;
+  roundedPath(g, -s * 0.2, -s * 0.2, w + s * 0.4, h + s * 0.4, s * 0.35);
+  g.fillStyle = '#21140a';
+  g.fill();
+  g.shadowColor = 'transparent';
+  g.fillStyle = pattern(g, material.soil, Math.max(0.4, s / 200));
+  g.fill();
+  g.fillStyle = 'rgba(14,7,2,.55)';
+  g.fill();
+
+  const ring = (x, y) => {
+    const nearSource = y < 0 && Math.abs(x - (lv.source + 0.5) * s) < s * 0.42;
+    const nearExit = y > h && Math.abs(x - (lv.exit + 0.5) * s) < s * 0.42;
+    if (nearSource || nearExit) return;
+    if (r() < 0.16) stamp(g, greens[Math.floor(r() * 3)], x, y, r() * TAU, s * 0.34);
+    stone(g, x + (r() - 0.5) * s * 0.07, y + (r() - 0.5) * s * 0.07, s * (0.14 + r() * 0.07), s * (0.11 + r() * 0.05), r, r() < 0.55);
+    if (r() < 0.2) mossTuft(g, x + s * 0.12, y + s * 0.08, s * 0.08, r);
+  };
+  const off = s * 0.17;
+  for (let i = 0, n = Math.ceil((w + off * 2) / (s * 0.3)); i <= n; i++) {
+    const x = -off + i / n * (w + off * 2);
+    ring(x, -off);
+    ring(x, h + off);
+  }
+  for (let i = 1, n = Math.ceil((h + off * 2) / (s * 0.3)); i < n; i++) {
+    const y = -off + i / n * (h + off * 2);
+    ring(-off, y);
+    ring(w + off, y);
+  }
+  return c;
+}
+
+// The broad leaf that collects dew, hanging from a creeper.
+function sourceSprite(s) {
+  const [c, g] = makeCanvas(s * 1.6, s * 1.3);
+  const r = rng(5), x = s * 0.8, y = s * 0.62;
+  softShadow(g, x + s * 0.08, y + s * 0.16, s * 0.55, s * 0.25, 0.55);
+  vine(g, x - s * 0.7, 0, x - s * 0.55, y - s * 0.3, x - s * 0.36, y - s * 0.02, s * 0.05, s * 0.2, r);
+  stamp(g, greens[1], x - s * 0.02, y - s * 0.12, -2.6, s * 0.55);
+  stamp(g, greens[2], x + s * 0.02, y - s * 0.12, -0.5, s * 0.55);
+  stamp(g, greens[0], x - s * 0.48, y - s * 0.02, 0.06, s * 0.98, 1.25);
+  return c;
+}
+
+// Soil mound where the plant grows.
+function moundSprite(s) {
+  const [c, g] = makeCanvas(s * 1.4, s * 0.6);
+  const r = rng(9), x = s * 0.7, y = s * 0.2;
+  softShadow(g, x + s * 0.05, y + s * 0.18, s * 0.65, s * 0.2, 0.7);
+  g.beginPath();
+  g.moveTo(x - s * 0.52, y + s * 0.2);
+  g.bezierCurveTo(x - s * 0.35, y - s * 0.12, x + s * 0.35, y - s * 0.12, x + s * 0.52, y + s * 0.2);
+  g.quadraticCurveTo(x, y + s * 0.34, x - s * 0.52, y + s * 0.2);
+  g.fillStyle = pattern(g, material.soil, Math.max(0.4, s / 220));
+  g.fill();
+  const light = g.createLinearGradient(0, y - s * 0.08, 0, y + s * 0.3);
+  light.addColorStop(0, 'rgba(255,215,150,.3)');
+  light.addColorStop(1, 'rgba(0,0,0,.5)');
+  g.fillStyle = light;
+  g.fill();
+  stone(g, x - s * 0.4, y + s * 0.19, s * 0.13, s * 0.09, r, true);
+  stone(g, x + s * 0.42, y + s * 0.2, s * 0.11, s * 0.08, r, true);
+  mossTuft(g, x + s * 0.2, y + s * 0.17, s * 0.1, r);
+  mossTuft(g, x - s * 0.17, y + s * 0.22, s * 0.08, r);
+  return c;
+}
+
+// A frond clump that sways in the foreground.
+function clumpSprite(size, side) {
+  const [c, g] = makeCanvas(size, size);
+  const r = rng(21 + side);
+  for (let i = 0; i < 5; i++) fern(g, size / 2, size * 0.96, -Math.PI / 2 + (i - 2) * 0.36, size * (0.5 + r() * 0.2), (i - 2) * 0.42, greens[i % 2 + 1]);
+  return c;
+}
+
+const art = { version: 0, px: 0, tiles: [], pipes: [], source: null, mound: null, board: null, boardKey: '', bg: null, bgKey: '', clumps: [] };
+
+// Builds only what changed. While a frame is being resized the old art is simply stretched.
+function ensureArt(now) {
+  const { w, h, dpr, cell } = layout, settled = now - layout.resizedAt > 180;
+  const bgKey = `${w}x${h}`;
+  if (!art.bg || (art.bgKey !== bgKey && settled)) {
+    art.bgKey = bgKey;
+    art.bg = buildBackground(Math.max(1, w), Math.max(1, h), Math.min(dpr, 1.5));
+    const size = Math.max(40, Math.min(w, h) * 0.3 * dpr);
+    art.clumps = [clumpSprite(size, 0), clumpSprite(size, 1)];
+    art.version++;
+  }
+  const px = Math.max(8, Math.round(cell * dpr));
+  if (px !== art.px && (!art.px || settled || !art.boardKey.endsWith(boardShape()))) {
+    art.px = px;
+    art.tiles = [0, 1, 2, 3].map(i => tileSprite(px, i));
+    art.pipes = [STRAIGHT, ELBOW].map(base => [0, 1, 2, 3].map(rot => [0, 1, 2].map(v => pipeSprite(px, base, rot, v))));
+    art.source = sourceSprite(px);
+    art.mound = moundSprite(px);
+    art.version++;
+  }
+  const boardKey = `${art.px}|${boardShape()}`;
+  if (boardKey !== art.boardKey) {
+    art.boardKey = boardKey;
+    art.board = buildBoard(art.px, game.lv);
+    art.version++;
+  }
+}
+const boardShape = () => `${game.lv.cols}x${game.lv.rows}-${game.lv.source}-${game.lv.exit}`;
+const pipeFor = (base, rot, variant) => art.pipes[base === STRAIGHT ? 0 : 1][rot][variant % 3];
+
+// ---------- Drawing ----------
+function circle(x, y, r, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.fill();
+}
+
+function dropShape(x, y, r, light, dark) {
+  const grad = ctx.createRadialGradient(x - r * 0.35, y - r * 0.3, r * 0.1, x, y, r * 1.3);
+  grad.addColorStop(0, light);
+  grad.addColorStop(1, dark);
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(x, y - r * 1.9);
+  ctx.quadraticCurveTo(x + r * 1.1, y - r * 0.6, x + r, y);
+  ctx.arc(x, y, r, 0, Math.PI);
+  ctx.quadraticCurveTo(x - r * 1.1, y - r * 0.6, x, y - r * 1.9);
+  ctx.fill();
+  circle(x - r * 0.38, y - r * 0.15, r * 0.2, 'rgba(255,255,255,.85)');
+}
+
+const isTurning = tile => tile.angle !== tile.rot * Math.PI / 2;
+const popOf = (c, r) => clamp(game.intro * 2.4 - (c + r) / (game.lv.cols + game.lv.rows) * 1.4, 0, 1);
+
+function drawSoil(g) {
+  const s = layout.cell, { cols, rows } = game.lv;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      // Tiles pop up in a diagonal wave, which shows off each new grid size.
+      const t = popOf(c, r), p = cellCenter(c, r);
+      if (t <= 0) continue;
+      const size = s * (1 + Math.sin(t * Math.PI) * 0.08 - (1 - t) * 0.6);
+      g.drawImage(art.tiles[tileAt(c, r).variant % 4], p.x - size / 2, p.y - size / 2, size, size);
+    }
+  }
+}
+
+// Draws either the pipes at rest or the ones currently turning.
+function drawPipes(g, turning) {
+  const k = layout.cell / art.px, { cols, rows } = game.lv;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const tile = tileAt(c, r), t = popOf(c, r);
+      if (t <= 0 || isTurning(tile) !== turning) continue;
+      const p = cellCenter(c, r), sprite = pipeFor(tile.base, tile.rot, tile.variant), size = sprite.width * k * t;
+      g.save();
+      g.translate(p.x, p.y);
+      g.rotate(tile.angle - tile.rot * Math.PI / 2);
+      g.drawImage(sprite, -size / 2, -size / 2, size, size);
+      g.restore();
+    }
+  }
+}
+
+// Short fixed logs that lead in from the leaf and out to the plant.
+function drawStubs(g) {
+  const s = layout.cell, k = s / art.px, sprite = pipeFor(STRAIGHT, 0, 1);
+  const size = sprite.width * k, margin = (sprite.width - art.px) / 2;
+  const stub = (col, y, len) => {
+    const x = layout.x + (col + 0.5) * s;
+    g.drawImage(sprite, 0, margin, sprite.width, art.px * len, x - size / 2, y, size, s * len);
+  };
+  stub(game.lv.source, layout.y - s * 0.5, 0.5);
+  stub(game.lv.exit, layout.y + game.lv.rows * s, 0.3);
+}
+
+// Forest, bed, soil and resting logs, painted only when one of them changes.
+const scene = { canvas: null, g: null, key: '' };
+function paintScene(g) {
+  const { w, h, dpr } = layout, s = layout.cell, k = s / art.px;
+  g.drawImage(art.bg, 0, 0, w, h);
+  art.clumps.forEach((clump, i) => {
+    const size = clump.width / dpr;
+    g.drawImage(clump, i ? w - size * 0.62 : -size * 0.38, h - size * 0.91, size, size);
+  });
+  g.drawImage(art.board, layout.x - s * 0.6, layout.y - s * 0.6, art.board.width * k, art.board.height * k);
+  drawStubs(g);
+  drawSoil(g);
+  drawPipes(g, false);
+}
+
+function drawScene() {
+  if (game.intro < 1) { // everything is moving, so paint straight to the screen
+    paintScene(ctx);
+  } else {
+    if (!scene.canvas) [scene.canvas, scene.g] = makeCanvas(1, 1);
+    const rest = game.lv.tiles.map(t => isTurning(t) ? 'x' : t.rot).join('');
+    const key = `${canvas.width}x${canvas.height}|${art.version}|${layout.x}|${layout.y}|${layout.cell}|${rest}`;
+    if (key !== scene.key) {
+      scene.key = key;
+      if (scene.canvas.width !== canvas.width) scene.canvas.width = canvas.width;
+      if (scene.canvas.height !== canvas.height) scene.canvas.height = canvas.height;
+      scene.g.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
+      paintScene(scene.g);
+    }
+    ctx.drawImage(scene.canvas, 0, 0, layout.w, layout.h); // same pixel size: a straight copy
+  }
+  drawPipes(ctx, true);
+}
+
+// A point along a pipe, in cell units from the tile centre.
+function pointOn(from, out, t) {
+  if ((from + 2) % 4 === out) return [(DX[from] * (1 - t) + DX[out] * t) / 2, (DY[from] * (1 - t) + DY[out] * t) / 2];
+  const a = t * Math.PI / 2, c = 1 - Math.cos(a), s = 1 - Math.sin(a);
+  return [(DX[from] * s + DX[out] * c) / 2, (DY[from] * s + DY[out] * c) / 2];
+}
+
+function strokeWater(points) {
+  const s = layout.cell;
+  ctx.lineCap = 'butt';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.strokeStyle = '#146aa8';
+  ctx.lineWidth = s * 0.15;
+  ctx.stroke();
+  ctx.strokeStyle = '#46b4ee';
+  ctx.lineWidth = s * 0.1;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(220,248,255,.85)';
+  ctx.lineWidth = Math.max(1, s * 0.028);
+  ctx.setLineDash([s * 0.12, s * 0.16]);
+  ctx.lineDashOffset = -game.time * s * 1.6;
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawWater() {
+  if (!game.flowing) return;
+  const s = layout.cell, srcX = layout.x + (game.lv.source + 0.5) * s;
+  strokeWater([[srcX, layout.y - s * 0.5], [srcX, layout.y]]);
+  const segments = game.drop ? game.water.concat(game.drop) : game.water;
+  for (const seg of segments) {
+    const p = cellCenter(seg.c, seg.r), end = seg === game.drop ? Math.min(1, seg.t) : 1;
+    const points = [];
+    for (let i = 0; i <= 8; i++) {
+      const [x, y] = pointOn(seg.from, seg.out, end * i / 8);
+      points.push([p.x + x * s, p.y + y * s]);
+    }
+    strokeWater(points);
+    if (seg === game.drop) dropShape(points[8][0], points[8][1], s * 0.09, '#d8f4ff', '#1f86d0');
+  }
+  if (game.state === 'won') {
+    const x = layout.x + (game.lv.exit + 0.5) * s, y = layout.y + game.lv.rows * s;
+    strokeWater([[x, y], [x, y + s * 0.3]]);
+  }
+}
+
+function drawSource() {
+  const s = layout.cell, k = s / art.px;
+  const x = layout.x + (game.lv.source + 0.5) * s, y = layout.y - s * 0.62;
+  ctx.drawImage(art.source, x - s * 0.8, y - s * 0.62, art.source.width * k, art.source.height * k);
+  const bead = game.flowing ? 0.1 : 0.16 + Math.sin(game.time * 2.4) * 0.012;
+  dropShape(x, y + s * 0.02, s * bead, '#e4f8ff', '#1778c4');
+}
+
+function drawPlant() {
+  const s = layout.cell, k = s / art.px, { x, y } = plantPosition(), g = game.grow;
+  // A warm pool of light marks the goal against the busy forest floor.
+  ctx.globalCompositeOperation = 'lighter';
+  const halo = ctx.createRadialGradient(x, y - s * 0.2, 0, x, y - s * 0.2, s * 0.75);
+  halo.addColorStop(0, `rgba(255,214,110,${0.34 + Math.sin(game.time * 2.5) * 0.06})`);
+  halo.addColorStop(1, 'rgba(255,214,110,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(x - s * 0.75, y - s * 0.95, s * 1.5, s * 1.5);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(art.mound, x - s * 0.7, y - s * 0.2, art.mound.width * k, art.mound.height * k);
+  const sway = Math.sin(game.time * 2) * s * 0.025;
+  const stem = s * (0.3 + 0.14 * g), base = y + s * 0.03, top = base - stem;
+  ctx.strokeStyle = '#8cc63c';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = s * 0.065;
+  ctx.beginPath();
+  ctx.moveTo(x, base);
+  ctx.quadraticCurveTo(x, base - stem * 0.6, x + sway, top);
+  ctx.stroke();
+  // Leaves droop while the plant is thirsty and lift once watered.
+  const lift = 0.1 + 0.5 * g;
+  stamp(ctx, greens[0], x, base - stem * 0.3, Math.PI + lift, s * (0.42 + 0.08 * g), 1.2);
+  stamp(ctx, greens[0], x, base - stem * 0.4, -lift, s * (0.42 + 0.08 * g), 1.2);
+  if (g < 1) { // closed bud, waiting for water
+    stamp(ctx, petal, x + sway, top + s * 0.05, -Math.PI / 2 - 0.3, s * 0.2 * (1 - g), 1.2);
+    stamp(ctx, petal, x + sway, top + s * 0.05, -Math.PI / 2 + 0.3, s * 0.2 * (1 - g), 1.2);
+  }
+  if (g > 0) {
+    for (let i = 0; i < 7; i++) stamp(ctx, petal, x + sway, top, i * TAU / 7 + game.time * 0.6, s * 0.3 * g, 1.2);
+    circle(x + sway, top, s * 0.09 * g, '#f4a62a');
+    circle(x + sway - s * 0.025 * g, top - s * 0.025 * g, s * 0.045 * g, '#ffe38a');
+  }
+}
+
+// Red frame on the tile involved, red ring on the exact spot where the water escaped.
+function drawLeak() {
+  if (!game.leak) return;
+  const { c, r, side } = game.leak;
+  const s = layout.cell, p = cellCenter(c, r);
+  const x = p.x + DX[side] * s / 2, y = p.y + DY[side] * s / 2;
+  const pulse = 1 + Math.sin(game.time * 10) * 0.12;
+  ctx.strokeStyle = '#ff6b4e';
+  ctx.lineWidth = Math.max(2, s * 0.06);
+  roundedPath(ctx, p.x - s * 0.47, p.y - s * 0.47, s * 0.94, s * 0.94, s * 0.12);
+  ctx.stroke();
+  circle(x, y, s * 0.23 * pulse, '#ff6b4e');
+  circle(x, y, s * 0.17 * pulse, '#fff6e0');
+  dropShape(x, y + s * 0.035, s * 0.08, '#9fdcff', '#1778c4');
+}
+
+function drawHand(x, y, s) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-0.45);
+  ctx.strokeStyle = '#4a2c16';
+  ctx.fillStyle = '#fff3da';
+  ctx.lineWidth = Math.max(1, s * 0.035);
+  roundedPath(ctx, -s * 0.07, 0, s * 0.14, s * 0.34, s * 0.07);
+  ctx.stroke();
+  ctx.fill();
+  roundedPath(ctx, -s * 0.09, s * 0.2, s * 0.32, s * 0.26, s * 0.1);
+  ctx.stroke();
+  ctx.fill();
+  ctx.fillRect(-s * 0.05, s * 0.18, s * 0.1, s * 0.08);
+  ctx.restore();
+}
+
+// Level 1 only: a tapping hand over a tile that still needs turning.
+function drawHint() {
+  if (game.level !== 1 || game.state !== 'play') return;
+  const step = game.lv.path.find(p => turnsNeeded(tileAt(p.c, p.r)) > 0);
+  if (!step) return;
+  const s = layout.cell, p = cellCenter(step.c, step.r);
+  const bob = Math.abs(Math.sin(game.time * 3.5)) * s * 0.14;
+  ctx.strokeStyle = '#ffe27a';
+  ctx.lineWidth = Math.max(2, s * 0.05);
+  roundedPath(ctx, p.x - s * 0.47, p.y - s * 0.47, s * 0.94, s * 0.94, s * 0.12);
+  ctx.stroke();
+  drawHand(p.x + s * 0.08, p.y + s * 0.08 + bob, s);
+}
+
+const plaques = new Map();
+function plaque(x, y, w, h) {
+  const d = layout.dpr, key = `${Math.round(w * d)}x${Math.round(h * d)}`;
+  let sprite = plaques.get(key);
+  if (!sprite) {
+    const [c, g] = makeCanvas((w + 6) * d, (h * 1.07 + 6) * d);
+    const r = h * 0.18;
+    g.scale(d, d);
+    g.translate(3, 3);
+    roundedPath(g, 0, h * 0.07, w, h, r);
+    g.fillStyle = 'rgba(0,0,0,.45)';
+    g.fill();
+    roundedPath(g, 0, 0, w, h, r);
+    g.fillStyle = pattern(g, material.wood, 0.5);
+    g.fill();
+    const shade = g.createLinearGradient(0, 0, 0, h);
+    shade.addColorStop(0, 'rgba(255,230,180,.28)');
+    shade.addColorStop(0.45, 'rgba(0,0,0,.08)');
+    shade.addColorStop(1, 'rgba(0,0,0,.45)');
+    g.fillStyle = shade;
+    g.fill();
+    g.strokeStyle = '#3b230f';
+    g.lineWidth = Math.max(1.5, h * 0.05);
+    g.stroke();
+    if (plaques.size > 12) plaques.clear();
+    plaques.set(key, sprite = c);
+  }
+  ctx.drawImage(sprite, x - w / 2 - 3, y - h / 2 - 3, sprite.width / d, sprite.height / d);
+}
+
+// The tap counter: a hand, a big number, and one seed for every tap in the budget.
+function drawCounter() {
+  const u = layout.unit, box = layout.counter;
+  const low = game.taps <= 3;
+  const pulse = 1 + game.bump * 0.12 + (low && game.state === 'play' ? Math.sin(game.time * 8) * 0.035 : 0);
+  ctx.save();
+  ctx.translate(box.x, box.y);
+  ctx.scale(pulse, pulse);
+  plaque(0, 0, box.w, box.h);
+  drawHand(-box.w * 0.33, -box.h * 0.3, u * 0.9);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `900 ${u * 0.9}px system-ui, sans-serif`;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = u * 0.14;
+  ctx.strokeStyle = '#2a1708';
+  ctx.strokeText(game.taps, box.w * 0.15, -box.h * 0.11);
+  ctx.fillStyle = low ? '#ff7a55' : '#fff6da';
+  ctx.fillText(game.taps, box.w * 0.15, -box.h * 0.11);
+  const n = game.lv.budget, width = box.w * 0.86, step = width / n;
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = i >= game.taps ? 'rgba(30,15,4,.75)' : low ? '#ff7a55' : '#d6f07a';
+    ctx.fillRect(-width / 2 + i * step + step * 0.12, box.h * 0.27, step * 0.76, box.h * 0.13);
+  }
+  ctx.restore();
+}
+
+function drawHud() {
+  const u = layout.unit, box = layout.lives;
+  drawCounter();
+  plaque(box.x, box.y, box.w, box.h);
+  for (let i = 0; i < MAX_LIVES; i++) {
+    const x = box.x + (i - 1) * u * 0.42, y = box.y - u * 0.43;
+    const justLost = game.leak && i === game.lives && Math.sin(game.time * 10) > 0;
+    if (justLost) dropShape(x, y, u * 0.15, '#ffb59c', '#d8391c');
+    else if (i < game.lives) dropShape(x, y, u * 0.15, '#dff6ff', '#1f86d0');
+    else dropShape(x, y, u * 0.15, '#6b4a2e', '#2a1708');
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff6da';
+  ctx.font = `800 ${u * 0.34}px system-ui, sans-serif`;
+  ctx.fillText(game.score, box.x, box.y - u * 0.09);
+  // Coin wallet, under the score.
+  const text = String(game.coins), half = (ctx.measureText(text).width + u * 0.36) / 2;
+  circle(box.x - half + u * 0.13, box.y + u * 0.27, u * 0.14, '#a8700f');
+  circle(box.x - half + u * 0.13, box.y + u * 0.27, u * 0.105, '#f4bc2c');
+  circle(box.x - half + u * 0.09, box.y + u * 0.23, u * 0.045, '#fff1a8');
+  ctx.fillStyle = '#ffe27a';
+  ctx.textAlign = 'left';
+  ctx.fillText(text, box.x - half + u * 0.36, box.y + u * 0.28);
+  // Leaves: progress to the next, harder tier.
+  const done = (game.level - 1) % LEVELS_PER_TIER + (game.state === 'won' ? 1 : 0);
+  for (let i = 0; i < LEVELS_PER_TIER; i++) {
+    ctx.globalAlpha = i < done ? 1 : 0.55;
+    stamp(ctx, i < done ? greens[0] : litter[1], box.x + (i - 1.5) * u * 0.36 + u * 0.03, box.y + u * 0.63, -0.15, u * 0.33, 1.2);
+  }
+  ctx.globalAlpha = 1;
+
+  const { x, y, r } = layout.mute;
+  plaque(x, y, r * 2, r * 2);
+  const m = r * 0.5, off = Sound.muted || CG.platformMute;
+  ctx.fillStyle = ctx.strokeStyle = '#fff6da';
+  ctx.lineWidth = Math.max(1.5, m * 0.22);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x - m, y - m * 0.4);
+  ctx.lineTo(x - m * 0.5, y - m * 0.4);
+  ctx.lineTo(x, y - m);
+  ctx.lineTo(x, y + m);
+  ctx.lineTo(x - m * 0.5, y + m * 0.4);
+  ctx.lineTo(x - m, y + m * 0.4);
+  ctx.fill();
+  ctx.beginPath();
+  if (off) {
+    ctx.moveTo(x + m * 0.3, y - m * 0.45); ctx.lineTo(x + m * 1.1, y + m * 0.45);
+    ctx.moveTo(x + m * 1.1, y - m * 0.45); ctx.lineTo(x + m * 0.3, y + m * 0.45);
+  } else {
+    ctx.arc(x, y, m * 0.8, -0.8, 0.8);
+  }
+  ctx.stroke();
+}
+
+// Drifting leaves (behind the board) and fireflies (in front). Positions come from the clock.
+function drawFallingLeaves() {
+  const { w, h } = layout, u = Math.min(w, h);
+  for (let i = 0; i < 7; i++) {
+    const t = (game.time * (0.035 + i % 3 * 0.009) + i * 0.29) % 1;
+    const x = ((i * 0.618 + 0.07) % 1) * w + Math.sin(game.time * 0.8 + i * 2) * u * 0.06;
+    const y = t * (h + 80) - 40, s = layout.cell;
+    if (x > layout.x - s * 0.3 && x < layout.x + (game.lv.cols + 0.3) * s && y > layout.y - s * 0.3 && y < layout.y + (game.lv.rows + 0.3) * s) continue;
+    stamp(ctx, i % 2 ? litter[i % 3] : greens[i % 2], x, y, game.time * (0.5 + i % 3 * 0.3) + i, u * 0.035,
+      0.3 + Math.abs(Math.sin(game.time * 1.7 + i)));
+  }
+}
+
+let glow = null;
+function drawFireflies() {
+  if (!glow) {
+    const [c, g] = makeCanvas(32, 32);
+    const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grad.addColorStop(0, 'rgba(255,250,200,1)');
+    grad.addColorStop(0.2, 'rgba(230,250,120,.7)');
+    grad.addColorStop(1, 'rgba(190,230,80,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 32, 32);
+    glow = c;
+  }
+  const { w, h } = layout, size = clamp(Math.min(w, h) * 0.025, 7, 20);
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 12; i++) {
+    const x = ((i * 0.381 + 0.05) % 1) * w + Math.sin(game.time * 0.4 + i * 1.7) * 40;
+    const y = ((i * 0.723 + 0.2) % 1) * h + Math.cos(game.time * 0.33 + i * 2.3) * 30;
+    ctx.globalAlpha = 0.35 + 0.35 * Math.sin(game.time * 2 + i * 1.3);
+    ctx.drawImage(glow, x - size / 2, y - size / 2, size, size);
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function draw() {
+  const { w, h } = layout, s = layout.cell;
+  drawScene();
+  drawFallingLeaves();
+  drawWater();
+  drawSource();
+  drawPlant();
+  drawLeak();
+
+  if (game.cursor.visible && game.state === 'play') {
+    const p = cellCenter(game.cursor.c, game.cursor.r);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = Math.max(2, s * 0.045);
+    roundedPath(ctx, p.x - s * 0.46, p.y - s * 0.46, s * 0.92, s * 0.92, s * 0.12);
+    ctx.stroke();
+  }
+  drawHint();
+  for (const p of game.particles) circle(p.x, p.y, Math.max(1.5, s * 0.035 * p.size), p.color);
+  drawFireflies();
+  drawHud();
+
+  if (game.paused && game.state !== 'results') {
+    ctx.fillStyle = 'rgba(6,14,6,.7)';
+    ctx.fillRect(0, 0, w, h);
+    const r = Math.min(w, h) * 0.14;
+    plaque(w / 2, h / 2, r * 2, r * 2);
+    ctx.fillStyle = '#d6f07a';
+    ctx.beginPath();
+    ctx.moveTo(w / 2 - r * 0.3, h / 2 - r * 0.5);
+    ctx.lineTo(w / 2 + r * 0.55, h / 2);
+    ctx.lineTo(w / 2 - r * 0.3, h / 2 + r * 0.5);
+    ctx.fill();
+  }
+}
+
+// ---------- Pause ----------
+function pause() {
+  if (['play', 'flow', 'spilled', 'won', 'results', 'lost'].includes(game.state)) game.paused = true;
+  if (game.state === 'results') updateCountdown();
+  Sound.suspend();
+}
+
+function resume() {
+  game.paused = false;
+  lastTime = null;
+  Sound.unlock();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pause();
+  else if (game.state === 'results') resume();
+  else if (!game.paused) Sound.unlock();
+});
+window.addEventListener('blur', pause);
+window.addEventListener('pagehide', pause);
+// The panel covers the canvas, and clicking a banner takes focus away, so it resumes by itself.
+window.addEventListener('focus', () => { if (game.state === 'results' && !document.hidden) resume(); });
+$('results').addEventListener('pointerdown', () => { if (game.paused) resume(); });
+
+// ---------- Input ----------
+function toggleMute() {
+  Sound.muted = !Sound.muted;
+  save(MUTE_KEY, Sound.muted ? '1' : '0');
+  Sound.refresh();
+}
+
+canvas.addEventListener('pointerdown', event => {
+  event.preventDefault();
+  window.focus();
+  if (event.button > 0) return;
+  if (game.paused) return resume();
+  Sound.unlock();
+  const x = event.clientX, y = event.clientY;
+  const { x: mx, y: my, r: mr } = layout.mute;
+  if (Math.hypot(x - mx, y - my) <= Math.max(22, mr * 1.3)) return toggleMute();
+  game.cursor.visible = false;
+  const c = Math.floor((x - layout.x) / layout.cell), r = Math.floor((y - layout.y) / layout.cell);
+  if (c >= 0 && c < game.lv.cols && r >= 0 && r < game.lv.rows) rotate(c, r);
+});
+
+window.addEventListener('keydown', event => {
+  const moves = { ArrowUp: N, ArrowRight: E, ArrowDown: S, ArrowLeft: W, KeyW: N, KeyD: E, KeyS: S, KeyA: W };
+  const action = event.code === 'Space' || event.code === 'Enter';
+  // Let Enter and Space press a focused panel button normally.
+  if (action && game.state === 'results' && event.target.tagName === 'BUTTON') return;
+  if (action || event.code in moves) event.preventDefault();
+  if (event.repeat) return;
+  if (game.paused) { if (action) resume(); return; }
+  Sound.unlock();
+  if (event.code === 'KeyM') return toggleMute();
+  if (game.state === 'menu') { if (action) newRun(); return; }
+  if (game.state === 'over') { if (action) restart(); return; }
+  if (game.state === 'results') {
+    if ((action || event.code === 'Escape') && game.shownFor > 0.4) closeResults();
+    return;
+  }
+  if (event.code in moves) {
+    const dir = moves[event.code], cur = game.cursor;
+    cur.visible = true;
+    cur.c = (cur.c + DX[dir] + game.lv.cols) % game.lv.cols;
+    cur.r = (cur.r + DY[dir] + game.lv.rows) % game.lv.rows;
+  } else if (action) {
+    game.cursor.visible = true;
+    rotate(game.cursor.c, game.cursor.r);
+  }
+});
+
+$('playBtn').addEventListener('click', () => { Sound.unlock(); newRun(); });
+$('againBtn').addEventListener('click', () => { Sound.unlock(); restart(); });
+$('skipBtn').addEventListener('click', () => { if (game.shownFor > 0.4) closeResults(); });
+$('doubleBtn').addEventListener('click', doubleCoins);
+window.addEventListener('contextmenu', event => event.preventDefault());
+window.addEventListener('wheel', event => event.preventDefault(), { passive: false });
+window.addEventListener('touchmove', event => event.preventDefault(), { passive: false });
+window.addEventListener('resize', resize);
+window.addEventListener('resize', () => {
+  if (game.state === 'over') renderBoard($('overBoard'), overRows());
+  if (game.state !== 'results') return;
+  const banner = $('banner'), size = bannerSize();
+  if (!banner.hidden && (!size || banner.offsetWidth > window.innerWidth)) CG.clearBanner(banner);
+  fitPanel();
+});
+window.addEventListener('orientationchange', resize);
+
+// ---------- Main loop ----------
+let lastTime = null;
+function frame(now) {
+  // Clamp delta time so a stalled tab never skips the water ahead.
+  const dt = lastTime === null ? 0 : Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+  lastTime = now;
+  if (layout.w !== window.innerWidth || layout.h !== window.innerHeight) resize();
+  computeLayout();
+  ensureArt(now);
+  if (!game.paused && !game.adBusy) update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+
+resize();
+computeLayout();
+requestAnimationFrame(frame);
+CG.init();
+</script>
+</body>
+</html>
