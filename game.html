@@ -93,6 +93,7 @@
             <p id="gameCat"></p>
             <p id="gameDesc"></p>
             <p id="gameControls"></p>
+            <p id="gameCredit" class="game-credit" style="display:none"></p>
           </section>
         `;
 
@@ -100,6 +101,20 @@
         document.getElementById('gameCat').innerHTML = '<strong>التصنيف:</strong> ' + game.category;
         document.getElementById('gameDesc').textContent = game.description;
         document.getElementById('gameControls').innerHTML = '<strong>طريقة اللعب:</strong> ' + game.controls;
+
+        if (game.credit) {
+          const creditEl = document.getElementById('gameCredit');
+          creditEl.style.display = 'block';
+          const label = document.createElement('strong');
+          label.textContent = 'مصدر اللعبة: ';
+          const link = document.createElement('a');
+          link.href = game.credit.url;
+          link.target = '_blank';
+          link.rel = 'nofollow noopener';
+          link.textContent = game.credit.label;
+          creditEl.appendChild(label);
+          creditEl.appendChild(link);
+        }
 
         const frame = document.getElementById('gameFrame');
         const fallback = document.getElementById('fallbackBox');

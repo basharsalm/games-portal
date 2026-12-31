@@ -191,3 +191,11 @@ header {
   text-align: center;
   grid-column: 1 / -1;
 }
+
+.game-credit a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.game-credit a:hover { text-decoration: underline; }
