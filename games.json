@@ -1,0 +1,12 @@
+[
+  {
+    "id": "dewpipe",
+    "title": "Dewpipe",
+    "category": "ألغاز",
+    "thumbnail": "games/dewpipe/thumb.png",
+    "iframeUrl": "games/dewpipe/index.html",
+    "description": "لعبة ألغاز قصيرة: لف الجذوع بالضغط على الشاشة ووصّل القطرة للنبتة قبل ما تنتهي القلوب.",
+    "controls": "الكمبيوتر: الأسهم للتحريك وSpace للف | الموبايل: اضغط على الجذع",
+    "aspectRatio": "16/9"
+  }
+]
