@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بوابة الألعاب | العب أونلاين مجاناً</title>
+  <meta name="description" content="مجموعة مختارة من ألعاب الويب المجانية بدون تحميل. العب مباشرة من المتصفح على الجوال أو الكمبيوتر." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="index.html" class="logo">🎮 بوابة الألعاب</a>
+      <div class="search-box">
+        <input type="search" id="searchInput" placeholder="ابحث عن لعبة..." />
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="filters" id="categoryFilters">
+      <button class="filter-btn active" data-cat="الكل">الكل</button>
+      <button class="filter-btn" data-cat="المفضلة">⭐ المفضلة</button>
+    </div>
+
+    <div class="games-grid" id="gamesGrid">
+      <div class="empty-state">جاري تحميل الألعاب...</div>
+    </div>
+  </main>
+
+  <script>
+    let allGames = [];
+    let currentCategory = 'الكل';
+
+    const grid = document.getElementById('gamesGrid');
+    const searchInput = document.getElementById('searchInput');
+    const filtersContainer = document.getElementById('categoryFilters');
+
+    function getFavorites() {
+      return JSON.parse(localStorage.getItem('fav_games') || '[]');
+    }
+
+    async function loadGames() {
+      try {
+        const res = await fetch('games.json');
+        allGames = await res.json();
+        buildCategoryButtons();
+        renderGames();
+      } catch (e) {
+        grid.innerHTML = '<div class="empty-state">تعذر تحميل ملف games.json. افتح الموقع عبر سيرفر محلي أو بعد رفعه على الاستضافة.</div>';
+      }
+    }
+
+    function buildCategoryButtons() {
+      const categories = [...new Set(allGames.map(g => g.category))];
+      categories.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.className = 'filter-btn';
+        btn.dataset.cat = cat;
+        btn.textContent = cat;
+        filtersContainer.appendChild(btn);
+      });
+
+      filtersContainer.addEventListener('click', (e) => {
+        if (!e.target.classList.contains('filter-btn')) return;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+        currentCategory = e.target.dataset.cat;
+        renderGames();
+      });
+    }
+
+    function renderGames() {
+      const query = searchInput.value.trim().toLowerCase();
+      const favs = getFavorites();
+
+      const filtered = allGames.filter(game => {
+        const matchSearch = game.title.toLowerCase().includes(query) || game.description.toLowerCase().includes(query);
+        if (!matchSearch) return false;
+        if (currentCategory === 'الكل') return true;
+        if (currentCategory === 'المفضلة') return favs.includes(game.id);
+        return game.category === currentCategory;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="empty-state">لا توجد ألعاب مطابقة لبحثك.</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(game => `
+        <a class="game-card" href="game.html?id=${encodeURIComponent(game.id)}">
+          <img src="${game.thumbnail}" alt="${game.title}" loading="lazy" />
+          <div class="game-info">
+            <div class="game-title">${game.title}</div>
+            <div class="game-cat">${game.category}</div>
+          </div>
+        </a>
+      `).join('');
+    }
+
+    searchInput.addEventListener('input', renderGames);
+    loadGames();
+  </script>
+</body>
+</html>
